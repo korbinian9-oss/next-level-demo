@@ -20,6 +20,10 @@ Desktop, wartet auf die Linux-Engine und startet danach die Anwendung. Beim erst
 Ersteinrichtung im Docker-Fenster abschließen. Falls das Ordnericon fehlt, im Explorer einen Ordner
 höher wechseln und **F5** drücken.
 
+Offene, noch nicht zugewiesene Beispielaufgaben erhalten bei jedem Docker-Start Fälligkeiten passend
+zur aktuellen Testwoche. Eigene Aufgaben und gespeicherte Termine bleiben erhalten. Manuell
+geänderte Fälligkeiten dieser offenen Beispielaufgaben werden dabei ebenfalls erneuert.
+
 ## Stoppen und erneut starten
 
 Stoppen:

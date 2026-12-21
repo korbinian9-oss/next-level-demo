@@ -17,7 +17,7 @@ COPY --from=build /app/dist ./dist
 COPY backend ./backend
 COPY shared ./shared
 COPY database ./database
-COPY scripts/database.ts ./scripts/database.ts
+COPY scripts ./scripts
 USER node
 EXPOSE 3001
-CMD ["sh", "-c", "node scripts/database.ts setup && exec node backend/server.ts"]
+CMD ["sh", "-c", "node scripts/docker-setup.ts && exec node backend/server.ts"]

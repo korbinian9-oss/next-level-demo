@@ -15,9 +15,10 @@ Start eine Internetverbindung. Node.js, PostgreSQL und eine `.env` sind nicht er
 3. [http://127.0.0.1:3001](http://127.0.0.1:3001) öffnen.
 4. **Formwerk Studio GmbH** wählen und mit **`mara.feld`** / **`Werkstatt-27!`** anmelden.
 
-**Windows:** Alternativ `Start-Docker.cmd` doppelklicken. Das Skript richtet das Ordnericon ein und
-öffnet die Anwendung. Falls das Icon noch fehlt, im Explorer einen Ordner höher wechseln und **F5**
-drücken.
+**Windows:** Alternativ `Start-Docker.cmd` doppelklicken. Das Skript öffnet bei Bedarf Docker
+Desktop, wartet auf die Linux-Engine und startet danach die Anwendung. Beim ersten Start die
+Ersteinrichtung im Docker-Fenster abschließen. Falls das Ordnericon fehlt, im Explorer einen Ordner
+höher wechseln und **F5** drücken.
 
 ## Stoppen und erneut starten
 
@@ -49,7 +50,11 @@ PORT=3002 docker compose up --build --wait
 
 Danach [http://127.0.0.1:3002](http://127.0.0.1:3002) öffnen.
 
-Bei Startfehlern prüfen, ob Docker Desktop läuft. Details anzeigen:
+Bei einer Meldung wie `dockerDesktopLinuxEngine ... cannot find the file` Docker Desktop öffnen und
+warten, bis die Linux-Engine läuft. Angezeigte WSL-/Virtualisierungsfehler dort beheben; bei
+Windows-Containern im Docker-Menü zu Linux-Containern wechseln. Danach erneut starten.
+
+Bei Fehlern nach dem Engine-Start Details anzeigen:
 
 ```sh
 docker compose logs app db

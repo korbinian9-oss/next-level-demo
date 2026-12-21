@@ -55,29 +55,38 @@ export async function seed(db: NodePgDatabase, now = new Date()) {
       order by id for update
     `);
 
-    await tx
-      .insert(people)
-      .values(
-        demoPeople.map(([number, customerId, displayName, loginName, role = 'team_member']) => {
-          const id = demoPersonId(number);
-          return {
-            id,
-            customerId,
-            displayName,
-            loginName,
-            role,
-            capacityMinutes: number === 2 ? 240 : 480,
-            externalId: 'demo-' + id,
-          };
-        }),
-      )
-      .onConflictDoNothing();
+    const initializedCustomers = new Set(
+      (await tx.select({ customerId: planningState.customerId }).from(planningState)).map(
+        (row) => row.customerId,
+      ),
+    );
+    if (demoPeople.some(([, customerId]) => !initializedCustomers.has(customerId)))
+      await tx
+        .insert(people)
+        .values(
+          demoPeople
+            .filter(([, customerId]) => !initializedCustomers.has(customerId))
+            .map(([number, customerId, displayName, loginName, role = 'team_member']) => {
+              const id = demoPersonId(number);
+              return {
+                id,
+                customerId,
+                displayName,
+                loginName,
+                role,
+                capacityMinutes: number === 2 ? 240 : 480,
+                externalId: 'demo-' + id,
+              };
+            }),
+        )
+        .onConflictDoNothing();
 
     // Old local plans allowed the last manager to change roles. Never promote
     // an existing person or grant write access to requests without an actor.
     const missing = await tx.execute<{ id: string }>(sql`
       select c.id from customers c
-      where not exists (
+      where not exists (select 1 from planning_state s where s.customer_id = c.id)
+      and not exists (
         select 1 from people p where p.customer_id = c.id and p.role = 'project_manager'
       )
       order by c.id for update

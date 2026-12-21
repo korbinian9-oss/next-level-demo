@@ -1,0 +1,46 @@
+name: next-level-demo
+services:
+  app:
+    build: .
+    environment:
+      NEXT_LEVEL_DOCKER: "1"
+      HOST: 0.0.0.0
+      PORT: "3001"
+      DATABASE_URL: postgresql://next_level:local-demo-only@db:5432/next_level
+    ports:
+      - "127.0.0.1:${PORT:-3001}:3001"
+    depends_on:
+      db:
+        condition: service_healthy
+        restart: true
+    restart: on-failure:5
+    init: true
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3001/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 12
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: next_level
+      POSTGRES_PASSWORD: local-demo-only
+      POSTGRES_DB: next_level
+    volumes:
+      - database:/var/lib/postgresql/data
+    restart: on-failure:5
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U next_level -d next_level"]
+      interval: 5s
+      timeout: 5s
+      start_period: 10s
+      retries: 12
+volumes:
+  database:

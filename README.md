@@ -1,6 +1,52 @@
 # Next-Level · Teamplanung
 
-## Lokal starten
+## Mit Docker Desktop starten
+
+Du benötigst nur **Docker Desktop** mit laufender Engine für Linux-Container. Lade das Repository als ZIP herunter, entpacke es vollständig und öffne ein Terminal im entpackten Ordner. Node.js, PostgreSQL und eine `.env` sind nicht erforderlich.
+
+```sh
+docker compose up --build --wait
+```
+
+Öffne danach [Next-Level](http://127.0.0.1:3001). Melde dich mit **Formwerk Studio GmbH**, **`mara.feld`** und **`Werkstatt-27!`** an. Beim ersten Start werden Images und npm-Pakete aus dem Internet geladen. Danach laufen die Container im Hintergrund. `docker compose ps` zeigt für beide Dienste `healthy`; bei Startfehlern hilft `docker compose logs app db`.
+
+Unter Windows kannst du stattdessen **`Start-Docker.cmd`** doppelklicken oder in PowerShell `./Start-Docker.cmd` ausführen. Das Skript richtet zusätzlich das Ordnericon ein, startet dieselben Container und öffnet nach erfolgreichem Start den Browser. Fehlende Icon-Dateien verhindern den Start nicht.
+
+### Stoppen, erneut starten und anderen Port verwenden
+
+```sh
+docker compose down
+docker compose up --build --wait
+```
+
+Aufgabenänderungen und Löschungen bleiben im benannten Volume erhalten. Migrationen werden geprüft und die Beispieldaten nur für noch nicht initialisierte Pläne angelegt. Der feste Compose-Projektname `next-level-demo` erhält den Volume-Bezug auch bei einem anders benannten ZIP-Ordner. Starte eine neue Version erst, nachdem die bisherige gestoppt wurde. Das Volume ist keine Datensicherung.
+
+Ist Port 3001 belegt, wähle beispielsweise 3002. In PowerShell:
+
+```powershell
+$env:PORT = '3002'
+./Start-Docker.cmd
+```
+
+Unter macOS/Linux:
+
+```sh
+PORT=3002 docker compose up --build --wait
+```
+
+Öffne dann `http://127.0.0.1:3002`. Der interne App-Port bleibt 3001. Der Host-/Origin-Schutz der API bleibt unverändert. Nur der App-Port wird auf **127.0.0.1** veröffentlicht; PostgreSQL bekommt keinen Host-Port. Die feste Datenbankkennung `local-demo-only` und das gemeinsame Anmeldepasswort sind für lokale fiktive Daten bestimmt. Veröffentliche dieses Setup nicht im Internet oder LAN.
+
+**Achtung:** `docker compose down -v` löscht alle Daten dieser Compose-Instanz. Beim nächsten Start entstehen neue Beispieldaten. Verwende dies nur für eine entbehrliche Testinstanz. Docker-Reset-Tests lassen sich mit einem eigenen Projektnamen, beispielsweise `docker compose -p next-level-docker-test …`, vom normalen Volume trennen.
+
+Bei Datenbankfehlern versucht die App höchstens fünf Neustarts. Ein späterer Status `unhealthy` löst allein keinen Neustart aus. Prüfe die Logs und starte nach Beheben des Problems erneut mit `docker compose up --build --wait`. Node 24 und PostgreSQL 17 bleiben auf ihrer Hauptversion; die Tags können neuere Patchstände liefern. Ein PostgreSQL-Major-Upgrade benötigt eine gesonderte Datenmigration.
+
+### Windows-Ordnericon
+
+`Start-Docker.cmd` setzt ohne Adminrechte das Schreibgeschützt-Attribut **des Projektordners** sowie die Hidden-/System-Attribute der `desktop.ini`. Diese verweist relativ auf `next-level.ico`; Git und ZIP allein übertragen die nötigen Windows-Attribute nicht zuverlässig. Die ICO ist eine bereinigte, knapp quadratisch zugeschnittene Ableitung des Logos mit 16, 32, 48 und 256 Pixeln. Die originale PNG bleibt unverändert.
+
+Nach dem ersten Skriptstart einen Ordner höher wechseln und **F5** drücken; bei einem alten Icon das Explorer-Fenster schließen und erneut öffnen. Für die Abnahme einen frisch entpackten Ordner mit neuem Namen verwenden, damit der Icon-Cache kein älteres Ergebnis zeigt. Das Skript löscht keinen systemweiten Cache. macOS und Linux verwenden den normalen Docker-Befehl. Die [Docker-Desktop-Dokumentation](https://docs.docker.com/desktop/use-desktop/container/) beschreibt keine eigene Icon-Einstellung für lokale Compose-Projekte; das Icon gilt für den Explorer-Ordner.
+
+## Ohne Docker lokal starten
 
 Du benötigst **Node.js 24 mit npm** und **PostgreSQL** mit dem Kommandozeilenprogramm `psql`. Die Anwendung verwendet ausschließlich erfundene Beispieldaten.
 

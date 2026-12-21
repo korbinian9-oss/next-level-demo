@@ -1,0 +1,54 @@
+.login {
+  display: grid;
+  min-block-size: 100dvh;
+  place-items: center;
+  padding: clamp(16px, 5vw, 40px);
+  background: radial-gradient(ellipse at 42% 12%, #f5e8f4, transparent 65%), #f8f8fa;
+}
+
+.login-card {
+  inline-size: min(100%, 410px);
+  padding: clamp(22px, 5vw, 40px);
+  border: 1px solid #e6dce7;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 16px 52px #43213f12;
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #372b40;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.login-brand img {
+  object-fit: contain;
+}
+
+.login-card h1 {
+  margin-block: 20px;
+  font-size: 28px;
+}
+
+.login-card fieldset,
+.login-message {
+  display: grid;
+  gap: 16px;
+}
+
+.login-card input,
+.login-card select,
+.login-card button {
+  min-block-size: 44px;
+}
+
+.login-card button.primary {
+  margin-block-start: 4px;
+}
+
+.login-error {
+  color: #931b43;
+}

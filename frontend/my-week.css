@@ -1,0 +1,287 @@
+.my-week {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+
+.my-week__header,
+.my-week__hours,
+.my-week__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.my-week__header {
+  justify-content: space-between;
+}
+
+.my-week__hours {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 5px 10px;
+  color: var(--muted);
+  font-size: 13px;
+  gap: 4px 10px;
+}
+
+.my-week__hours strong {
+  color: #242328;
+}
+
+.my-week__days,
+.my-week__appointments,
+.my-week__segments {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.my-week__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.my-week__day {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: white;
+}
+
+.my-week__day[data-working='false'] {
+  background: #f9f8fa;
+}
+
+.my-week__day-heading {
+  display: grid;
+  align-content: start;
+  min-height: 84px;
+  gap: 5px;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.my-week__day-heading h3 {
+  font-size: 14px;
+}
+
+.my-week__work,
+.my-week__project,
+.my-week__facts dt,
+.my-week__empty-day,
+.my-week__empty-tasks {
+  color: var(--muted);
+}
+
+.my-week__work,
+.my-week__empty-day {
+  font-size: 12px;
+}
+
+.my-week__clock,
+.my-week__moment {
+  font-variant-numeric: tabular-nums;
+}
+
+.my-week__work small,
+.my-week__segments small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.my-week__appointments {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+}
+
+.my-week__appointment {
+  display: grid;
+  justify-items: start;
+  justify-content: stretch;
+  width: 100%;
+  gap: 3px;
+  padding: 7px 8px;
+  text-align: start;
+  border-color: #e0d9eb;
+  border-inline-start: 3px solid #8065a7;
+  background: #f5f1fb;
+  font-weight: 650;
+  box-shadow: none;
+}
+
+.my-week__appointment .my-week__clock {
+  color: #55486c;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.my-week__appointment[data-state='proposed'] {
+  border: 1px dashed #b86c9b;
+  border-inline-start-width: 3px;
+  background: var(--tint);
+}
+
+.my-week__appointment small {
+  color: var(--accent);
+  font-size: 11px;
+}
+
+.my-week__empty-day {
+  padding: 10px;
+}
+
+.my-week__tasks {
+  display: grid;
+  gap: 9px;
+}
+
+.my-week__tasks h3 {
+  font-size: 16px;
+}
+
+.my-week__task-list {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.my-week__task {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.8fr) minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  padding: 14px;
+}
+
+.my-week__task + .my-week__task {
+  border-top: 1px solid var(--border);
+}
+
+.my-week__task-title {
+  margin: 0;
+}
+
+.my-week__task-title button {
+  justify-content: flex-start;
+  max-width: 100%;
+  margin-inline-start: -4px;
+  min-height: 28px;
+  padding: 2px 3px;
+  border-color: transparent;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 650;
+  text-align: start;
+  box-shadow: none;
+}
+
+.my-week__task-title svg {
+  width: 13px;
+  height: 13px;
+}
+
+.my-week__project {
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.my-week__badges {
+  gap: 5px;
+}
+
+.my-week__badge {
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: #f0eff2;
+  color: #45424a;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.my-week__badge[data-progress='in_progress'] {
+  background: #e3f2f1;
+  color: #175c58;
+}
+
+.my-week__badge[data-progress='done'] {
+  background: #e5f3e7;
+  color: #27623b;
+}
+
+.my-week__draft {
+  background: var(--tint);
+  border-color: #d7a4c4;
+  border-style: dashed;
+  color: var(--accent);
+}
+
+.my-week__facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.my-week__facts dt {
+  margin-bottom: 3px;
+  font-size: 12px;
+}
+
+.my-week__facts dd {
+  margin: 0;
+}
+
+.my-week__segments {
+  display: grid;
+  gap: 6px;
+}
+
+.my-week__note dd {
+  white-space: pre-wrap;
+}
+
+.my-week__empty-tasks {
+  padding: 14px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.my-week button:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid #6b32bb;
+  outline-offset: 2px;
+  scroll-margin-block: 12px;
+}
+
+@container (width < 940px) {
+  .my-week__days {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  }
+
+  .my-week__task {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (width < 480px) {
+  .my-week__task {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (forced-colors: active) {
+  .my-week button:focus-visible {
+    outline-color: Highlight;
+  }
+}

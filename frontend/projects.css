@@ -1,0 +1,83 @@
+.projects-dialog {
+  width: min(620px, calc(100% - 24px));
+}
+
+.projects-overview-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+.projects-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.projects-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.projects-list button {
+  flex: none;
+}
+
+.project-option small,
+.projects-list small,
+.project-empty {
+  color: var(--muted);
+}
+
+.project-task-fields {
+  display: grid;
+  gap: 12px;
+}
+
+.project-options legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.project-options-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 6px;
+}
+
+.project-option {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 9px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.project-option:has(input:checked) {
+  background: var(--tint);
+}
+
+.project-option:has(input:disabled) {
+  cursor: default;
+}
+
+.project-option small {
+  display: block;
+  margin-top: 2px;
+}
+
+.project-error {
+  margin-top: 12px;
+}

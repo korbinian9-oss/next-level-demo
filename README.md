@@ -1,56 +1,109 @@
 # Next-Level · Teamplanung
 
-## Lokal starten
+Lokale Demo mit erfundenen Daten. Benötigt **Docker Desktop mit Linux-Containern** und beim ersten
+Start eine Internetverbindung. Node.js, PostgreSQL und eine `.env` sind nicht erforderlich.
 
-Du benötigst **Node.js 24 mit npm** und **PostgreSQL** mit dem Kommandozeilenprogramm `psql`. Die Anwendung verwendet ausschließlich erfundene Beispieldaten.
+## Starten
 
-1. Öffne im Terminal die PostgreSQL-Konsole mit einem lokalen Datenbankverwalter. Passe Benutzername und Port an deine Installation an:
+1. ZIP vollständig entpacken und Docker Desktop starten.
+2. Im entpackten Projektordner ein Terminal öffnen und ausführen:
 
    ```sh
-   psql -h 127.0.0.1 -p 5432 -U postgres -d postgres
+   docker compose up --build --wait
    ```
 
-   Lege für eine neue Installation eine eigene Rolle und Datenbank an. Vergib bei `\password` ein eigenes Passwort:
+3. [http://127.0.0.1:3001](http://127.0.0.1:3001) öffnen.
+4. **Formwerk Studio GmbH** wählen und mit **`mara.feld`** / **`Werkstatt-27!`** anmelden.
 
-   ```sql
-   CREATE ROLE planning_app LOGIN;
-   \password planning_app
-   CREATE DATABASE planning_app OWNER planning_app;
-   REVOKE CONNECT ON DATABASE planning_app FROM PUBLIC;
-   \q
-   ```
+**Windows:** Alternativ `Start-Docker.cmd` doppelklicken. Das Skript öffnet bei Bedarf Docker
+Desktop, wartet auf die Linux-Engine und startet danach die Anwendung. Beim ersten Start die
+Ersteinrichtung im Docker-Fenster abschließen. Falls das Ordnericon fehlt, im Explorer einen Ordner
+höher wechseln und **F5** drücken.
 
-2. Kopiere `.env.example` nach `.env`. Trage dort dein Datenbankpasswort in `DATABASE_URL` ein; Sonderzeichen müssen URL-kodiert sein, beispielsweise `@` als `%40`. Lass eine vorhandene `.env` unverändert, wenn sie bereits auf deine lokale Datenbank zeigt.
+Offene, noch nicht zugewiesene Beispielaufgaben erhalten bei jedem Docker-Start Fälligkeiten passend
+zur aktuellen Testwoche. Eigene Aufgaben und gespeicherte Termine bleiben erhalten. Manuell
+geänderte Fälligkeiten dieser offenen Beispielaufgaben werden dabei ebenfalls erneuert.
 
-3. Führe im Projektordner aus:
+## Stoppen und erneut starten
+
+Stoppen:
+
+```sh
+docker compose down
+```
+
+Erneut starten: denselben Befehl wie beim ersten Start verwenden. Änderungen bleiben gespeichert.
+**`docker compose down -v` löscht die gespeicherten Daten.**
+
+## Anderen Port verwenden
+
+Falls Port 3001 belegt ist, beispielsweise Port 3002 wählen.
+
+**Windows / PowerShell:**
+
+```powershell
+$env:PORT = '3002'
+.\Start-Docker.cmd
+```
+
+**macOS / Linux:**
+
+```sh
+PORT=3002 docker compose up --build --wait
+```
+
+Danach [http://127.0.0.1:3002](http://127.0.0.1:3002) öffnen.
+
+Bei einer Meldung wie `dockerDesktopLinuxEngine ... cannot find the file` Docker Desktop öffnen und
+warten, bis die Linux-Engine läuft. Angezeigte WSL-/Virtualisierungsfehler dort beheben; bei
+Windows-Containern im Docker-Menü zu Linux-Containern wechseln. Danach erneut starten.
+
+Bei Fehlern nach dem Engine-Start Details anzeigen:
+
+```sh
+docker compose logs app db
+```
+
+## Demo-Zugänge
+
+Gemeinsames Passwort: **`Werkstatt-27!`**. Die Demo ist ausschließlich für den eigenen Rechner
+vorgesehen.
+
+| Firma                 | Person         | Benutzername     | Rolle          |
+| --------------------- | -------------- | ---------------- | -------------- |
+| Formwerk Studio GmbH  | Mara Feld      | `mara.feld`      | Projektleitung |
+| Formwerk Studio GmbH  | Lea Sommer     | `lea.sommer`     | Teammitglied   |
+| Formwerk Studio GmbH  | Aylin Kaya     | `aylin.kaya`     | Teammitglied   |
+| Formwerk Studio GmbH  | Timo Brandt    | `timo.brandt`    | Teammitglied   |
+| Lumen Werk GmbH       | Jan Reuter     | `jan.reuter`     | Projektleitung |
+| Lumen Werk GmbH       | Sofia Albrecht | `sofia.albrecht` | Teammitglied   |
+| Lumen Werk GmbH       | Deniz Öztürk   | `deniz.oeztuerk` | Teammitglied   |
+| Lumen Werk GmbH       | Katrin Vogt    | `katrin.vogt`    | Teammitglied   |
+| Brückner Service GmbH | Nina Hartmann  | `nina.hartmann`  | Projektleitung |
+| Brückner Service GmbH | Paul Krüger    | `paul.krueger`   | Teammitglied   |
+| Brückner Service GmbH | Sandra Mai     | `sandra.mai`     | Teammitglied   |
+| Brückner Service GmbH | Tom Weber      | `tom.weber`      | Teammitglied   |
+| Jede Firma            | Alex Weber     | `leser`          | Leser          |
+
+<details>
+<summary>Optional: ohne Docker starten</summary>
+
+Voraussetzung: **Node.js 24 mit npm** und eine laufende PostgreSQL-Datenbank mit eigenem
+Datenbankkonto.
+
+1. `.env.example` nach `.env` kopieren und `DATABASE_URL` für diese Datenbank eintragen. Eine
+   vorhandene `.env` beibehalten. Sonderzeichen im Passwort URL-kodieren, beispielsweise `@` als
+   `%40`.
+2. Im Projektordner ausführen:
 
    ```sh
    npm ci
    npm run demo
    ```
 
-   Der Befehl richtet Migrationen und Beispieldaten ein, baut die Oberfläche und startet den Server. Öffne [Next-Level im Browser](http://127.0.0.1:3001). Bei belegtem Port ändere `PORT` in `.env` und die Browseradresse entsprechend.
+3. [http://127.0.0.1:3001](http://127.0.0.1:3001) öffnen.
 
-Mit **Strg+C** beendest du die Anwendung. Für weitere Starts genügt `npm start`. Änderungen bleiben in PostgreSQL erhalten; wiederholtes `npm run demo` überschreibt bestehende Pläne nicht. Der Server lauscht ausschließlich auf Loopback. Das veröffentlichte Demo-Passwort ist für lokale Tests mit fiktiven Daten vorgesehen.
+Mit **Strg+C** beenden. Für weitere Starts genügt `npm start`; Änderungen bleiben in PostgreSQL
+erhalten.
 
-## Demo-Zugänge
-
-Wähle im Anmeldefenster die Firma und den Benutzernamen. Das gemeinsame Passwort lautet **`Werkstatt-27!`**.
-
-| Firma | Person | Benutzername | Rolle |
-| --- | --- | --- | --- |
-| Formwerk Studio GmbH | Mara Feld | `mara.feld` | Projektleitung |
-| Formwerk Studio GmbH | Lea Sommer | `lea.sommer` | Teammitglied |
-| Formwerk Studio GmbH | Aylin Kaya | `aylin.kaya` | Teammitglied |
-| Formwerk Studio GmbH | Timo Brandt | `timo.brandt` | Teammitglied |
-| Lumen Werk GmbH | Jan Reuter | `jan.reuter` | Projektleitung |
-| Lumen Werk GmbH | Sofia Albrecht | `sofia.albrecht` | Teammitglied |
-| Lumen Werk GmbH | Deniz Öztürk | `deniz.oeztuerk` | Teammitglied |
-| Lumen Werk GmbH | Katrin Vogt | `katrin.vogt` | Teammitglied |
-| Brückner Service GmbH | Nina Hartmann | `nina.hartmann` | Projektleitung |
-| Brückner Service GmbH | Paul Krüger | `paul.krueger` | Teammitglied |
-| Brückner Service GmbH | Sandra Mai | `sandra.mai` | Teammitglied |
-| Brückner Service GmbH | Tom Weber | `tom.weber` | Teammitglied |
-| Jede Firma | Alex Weber | `leser` | Leser |
-
-Die Projektleitung findet den Benutzernamen neuer Personen in deren Personendetails: `person-` gefolgt von der vollständigen Personen-ID. Auch diese Profile verwenden das gemeinsame Demo-Passwort.
+</details>

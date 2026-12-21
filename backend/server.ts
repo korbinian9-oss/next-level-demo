@@ -6,7 +6,7 @@ import { buildApp } from './app.ts';
 import { postgresPlanningStore } from './adapters/planning.ts';
 import { postgresDirectory } from './adapters/directory.ts';
 import { connect } from './adapters/postgres.ts';
-import { ConfigurationError, databaseUrl, readPort } from './config.ts';
+import { ConfigurationError, databaseUrl, readHost, readPort } from './config.ts';
 
 export async function start(url: string, port: number, output: DestinationStream = process.stdout) {
   if (!existsSync('dist/index.html')) {
@@ -22,7 +22,7 @@ export async function start(url: string, port: number, output: DestinationStream
     app.addHook('onClose', async () => {
       await db.$client.end();
     });
-    await app.listen({ host: '127.0.0.1', port });
+    await app.listen({ host: readHost(), port });
     return app;
   } catch (error) {
     await db.$client.end();

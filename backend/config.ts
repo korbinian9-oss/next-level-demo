@@ -12,12 +12,21 @@ export function readPort(value = process.env.PORT ?? '3001') {
   return port.data;
 }
 
-function readUrl(key: string, value: string | undefined) {
+export function readHost(env = process.env) {
+  const host = env.HOST ?? '127.0.0.1';
+  if (host !== '127.0.0.1' && !(host === '0.0.0.0' && env.NEXT_LEVEL_DOCKER === '1'))
+    throw new ConfigurationError(
+      'HOST muss lokal 127.0.0.1 sein; 0.0.0.0 ist nur im Docker-Modus erlaubt.',
+    );
+  return host;
+}
+
+function readUrl(key: string, value: string | undefined, docker = false) {
   const url = value && URL.parse(value);
   if (
     !url ||
     !['postgres:', 'postgresql:'].includes(url.protocol) ||
-    !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) ||
+    !['localhost', '127.0.0.1', '[::1]', ...(docker ? ['db'] : [])].includes(url.hostname) ||
     !url.username ||
     !/^\/[a-zA-Z0-9_-]{1,63}$/.test(url.pathname) ||
     url.search ||
@@ -29,7 +38,7 @@ function readUrl(key: string, value: string | undefined) {
 }
 
 export function databaseUrl(target: 'demo' | 'test', env = process.env) {
-  const demo = readUrl('DATABASE_URL', env.DATABASE_URL);
+  const demo = readUrl('DATABASE_URL', env.DATABASE_URL, env.NEXT_LEVEL_DOCKER === '1');
   if (target === 'demo') return demo.href;
 
   const test = readUrl('TEST_DATABASE_URL', env.TEST_DATABASE_URL);

@@ -78,6 +78,13 @@
       "when": 1798329600000,
       "tag": "0010_split_proposals",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798416000000,
+      "tag": "0011_manual_proposal_shares",
+      "breakpoints": true
     }
   ]
 }

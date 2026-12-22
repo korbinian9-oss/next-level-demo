@@ -1,7 +1,7 @@
 # Next-Level · Teamplanung
 
-Lokale Demo mit erfundenen Daten. Benötigt **Docker Desktop mit Linux-Containern** und beim ersten
-Start eine Internetverbindung. Node.js, PostgreSQL und eine `.env` sind nicht erforderlich.
+ Benötigt **Docker Desktop mit Linux-Containern** oder manuelles Setup mit Node.js und PostgreSQL.
+
 
 ## Starten
 
@@ -19,10 +19,6 @@ Start eine Internetverbindung. Node.js, PostgreSQL und eine `.env` sind nicht er
 Desktop, wartet auf die Linux-Engine und startet danach die Anwendung. Beim ersten Start die
 Ersteinrichtung im Docker-Fenster abschließen. Falls das Ordnericon fehlt, im Explorer einen Ordner
 höher wechseln und **F5** drücken.
-
-Offene, noch nicht zugewiesene Beispielaufgaben erhalten bei jedem Docker-Start Fälligkeiten passend
-zur aktuellen Testwoche. Eigene Aufgaben und gespeicherte Termine bleiben erhalten. Manuell
-geänderte Fälligkeiten dieser offenen Beispielaufgaben werden dabei ebenfalls erneuert.
 
 ## Stoppen und erneut starten
 

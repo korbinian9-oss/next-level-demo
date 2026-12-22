@@ -232,13 +232,11 @@ export function planningService(store: PlanningStore, now: () => Date = () => ne
               plan.assignments = plan.assignments.filter((a) => !affected.has(a.taskId));
               plan.unplanned = [
                 ...plan.unplanned.filter((u) => !affected.has(u.taskId)),
-                ...[...affected]
-                  .toSorted()
-                  .map((taskId) => ({
-                    taskId,
-                    reason:
-                      'Aufwand oder Vorgänger geändert. Bitte den Planungsvorschlag neu erstellen.',
-                  })),
+                ...[...affected].toSorted().map((taskId) => ({
+                  taskId,
+                  reason:
+                    'Aufwand oder Vorgänger geändert. Bitte den Planungsvorschlag neu erstellen.',
+                })),
               ];
             }
             const group = plan.assignments.filter((item) => item.taskId === value.id);

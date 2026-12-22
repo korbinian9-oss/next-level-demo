@@ -107,3 +107,31 @@ Puffer und zeitliche Differenzen sind Kalenderzeit in Berliner Ortszeit, keine v
 Arbeitsstunden. Die Mindestlänge kann kleine Zwischenlücken bewusst ungenutzt lassen.
 Alternativen bevorzugen eine andere zuständige Person; ohne solche Möglichkeit wird auch ein späterer Beginn bei derselben Person geprüft. Nicht zum Auftrag gehörende Fähigkeiten,
 Feiertage, Engpasslösungsvorschläge und Einzelübernahme wurden nicht ergänzt.
+
+
+## Nachtrag: Integration mit Dialog und Export
+
+Im lokalen Integrationsstand sind der einheitliche Kalenderdialog, das Tagespensum mit Restverteilung,
+die neuen Vorschläge und Docker gemeinsam geprüft. Die veröffentlichte README-Ergänzung `5862c2e`
+ist erhalten und beschreibt anschließend die tatsächlich exportierte Oberfläche.
+
+- Private Projektprüfung: 159 Vitest-Tests bestanden, einschließlich echter PostgreSQL-Zugriffe;
+  Typprüfung, ESLint und Prettier bestanden.
+- Öffentliche Vorschlagsprüfung: alle 17 Node-Tests bestanden, einschließlich Migration einer
+  Datenbankkopie und manueller 50/50-Verteilung eines Entwurfs. Vier Exportprüfungen bestanden.
+- Echter Docker-Build aus dem Export ohne `.env`: App und PostgreSQL healthy. Die endgültige
+  Folge aller zwölf Migrationen ist ebenfalls im Container geprüft.
+- Browser: zwölf Vorschläge erzeugt; Tagespensum einer 18-Stunden-Aufgabe von vier auf zwei Stunden
+  geändert, Restverteilung angezeigt, zweite Person hinzugefügt, gleiche 50/50-Anteile und insgesamt
+  1.080 Minuten gespeichert; vollständigen Vorschlag übernommen. Nach App-Neustart ist der gesamte
+  Plan einschließlich einer Titeländerung unverändert.
+- Automatische Vorschläge bleiben bei einer zuständigen Person. Manuell geänderte Entwürfe dürfen
+  mehrere Personen haben. Dafür ergänzt `0011_manual_proposal_shares.sql` die ursprüngliche
+  Vorschlagsmigration; bestehende Migrationen werden nicht überschrieben.
+- Ist keine andere Person möglich, kann eine erneut geprüfte Alternative später bei derselben
+  Person beginnen. Alte einteilige Alternativen bleiben lesbar.
+- Windows-Explorer/Docker Desktop und mobile Browser wurden in dieser Integration nicht erneut
+  getestet. Testbrowser, Container und ausschließlich die eigenen Testdaten wurden anschließend entfernt.
+
+Diese Integration ist lokal vorbereitet; Veröffentlichung und Zusammenführung auf main benötigen
+die ausdrückliche Nutzerfreigabe.

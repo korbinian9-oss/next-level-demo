@@ -3,11 +3,14 @@ import { addMinutes, availableWindow, minutesBetween } from '../backend/domain/p
 import { assignmentKey, type Assignment, type Command, type Plan } from '../shared/planning.ts';
 import { projectIssue } from '../backend/domain/projects.ts';
 import { segmentMoveIssue } from '../backend/domain/distribution.ts';
+import { previewWorkdaySchedule } from '../backend/domain/workday-schedule.ts';
+import { manualScheduleIssue } from '../backend/domain/manual-schedule.ts';
 import { personLabel } from './format.ts';
 import { previewPlacement } from './placement.ts';
 import { dayDropMinute, minutesPerDay, weekDropStart } from './timelineLayout.ts';
 
 type Move = Extract<Command, { type: 'move' }>;
+type Schedule = Extract<Command, { type: 'schedule' }>;
 type Pointer = { x: number; y: number };
 type CalendarPoint = { date: string; minute: number };
 type DragSource = {
@@ -22,6 +25,8 @@ type MoveTarget = {
   endAt: string;
   warnings: string[];
   blocked?: string;
+  automatic?: boolean;
+  schedule?: Schedule;
 };
 type DropTarget = MoveTarget | { kind: 'backlog'; command: Extract<Command, { type: 'backlog' }> };
 type DropReview = MoveTarget & { title: string };
@@ -104,6 +109,68 @@ function resolveTarget(
     blocked,
     warnings: blocked ? [blocked] : preview.warnings,
     name: personLabel(plan.people, person.id),
+  };
+}
+
+function distributeDrop(plan: Plan, source: DragSource, next: MoveTarget): MoveTarget {
+  const assignment = source.origin?.assignment;
+  const retained = plan.assignments.filter((a) => a.taskId === source.task.id && a !== assignment);
+  const duration =
+    assignment?.sharePercent !== undefined
+      ? minutesBetween(assignment.startAt, assignment.endAt)
+      : source.task.durationMinutes;
+  const result = previewWorkdaySchedule(
+    plan,
+    source.task.id,
+    [
+      {
+        personId: next.command.personId,
+        minutes: duration,
+        sharePercent: assignment?.sharePercent ?? 100,
+        startAt: next.command.startAt,
+      },
+    ],
+    retained,
+  );
+  if (result.error)
+    return { ...next, automatic: true, blocked: result.error, warnings: [result.error] };
+  const schedule: Schedule = {
+    type: 'schedule',
+    taskId: source.task.id,
+    durationMinutes: source.task.durationMinutes,
+    isLocked: assignment?.isLocked ?? false,
+    placements: [
+      ...retained.map((a) => ({
+        personId: a.personId,
+        startAt: a.startAt,
+        endAt: a.endAt,
+        sharePercent: a.sharePercent ?? 100,
+        isLocked: a.isLocked,
+      })),
+      ...result.slots.map((s) => ({ ...s, isLocked: assignment?.isLocked ?? false })),
+    ],
+  };
+  const blocked =
+    manualScheduleIssue(plan, schedule) ??
+    schedule.placements.map((p) => projectIssue(plan, source.task.id, p)).find(Boolean);
+  const warnings = result.slots.flatMap(
+    (slot) =>
+      previewPlacement(
+        plan,
+        source.task,
+        plan.people.find((p) => p.id === slot.personId)!,
+        slot.startAt,
+        'editor',
+        slot.endAt,
+      )?.warnings ?? [],
+  );
+  return {
+    ...next,
+    automatic: true,
+    schedule,
+    endAt: result.slots.at(-1)?.endAt ?? next.endAt,
+    blocked,
+    warnings: blocked ? [blocked] : [...new Set(warnings)],
   };
 }
 
@@ -267,6 +334,16 @@ export function useTimelineDrag(
       const { personId, startAt } = next.command;
       const assignment = source.origin?.assignment;
       if (assignment?.personId === personId && assignment.startAt === startAt) return;
+      if (
+        next.warnings.some((w) =>
+          /Tageskapazität|Außerhalb der Arbeitszeit|Nicht verfügbar|Zeitüberschneidung/.test(w),
+        )
+      ) {
+        const distributed = distributeDrop(plan, source, next);
+        source.button.focus({ preventScroll: true });
+        setReview({ ...distributed, title: source.task.title });
+        return;
+      }
       if (next.warnings.length) {
         const person = plan.people.find((item) => item.id === personId)!;
         const details = previewPlacement(
@@ -297,7 +374,7 @@ export function useTimelineDrag(
     confirmDrop() {
       if (!review || !enabled || review.blocked) return;
       setReview(undefined);
-      void submit(review.command);
+      void submit(review.schedule ?? review.command);
     },
     handlers: {
       onDragStart: start,

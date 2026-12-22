@@ -21,7 +21,7 @@ export function segmentMoveIssue(siblings: Assignment[], existing: Assignment, t
       (item) => item.personId === existing.personId || item.personId === target.personId,
     )
   )
-    return 'Die Person hat weitere Teiltermine. Bitte die Anteile unter „Auf Arbeitstage verteilen“ ändern.';
+    return 'Die Person hat weitere Teiltermine. Bitte die Anteile im Planungsdialog ändern.';
   if (
     siblings.some(
       (item) =>
@@ -33,7 +33,7 @@ export function segmentMoveIssue(siblings: Assignment[], existing: Assignment, t
     return 'Zwei Teiltermine dieser Aufgabe dürfen sich bei derselben Person nicht überschneiden.';
 }
 
-function apportionedMinutes(duration: number, shares: DistributionShare[]) {
+export function apportionedMinutes(duration: number, shares: DistributionShare[]) {
   const entries = shares.map((share) => {
     const numerator = duration * share.percent;
     return { ...share, minutes: Math.floor(numerator / 100), remainder: numerator % 100 };

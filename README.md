@@ -50,12 +50,19 @@ Die Demo startet mit offenen, noch nicht zugewiesenen Aufgaben.
 
 Eine Aufgabe unter **Nicht zugewiesen** anklicken oder auf eine Person ziehen.
 
-- **Fester Termin:** Person, Datum und Startzeit wählen, optional ein eigenes Ende.
-- **Auf Arbeitstage verteilen:** Aufwand prozentual auf eine oder mehrere Personen aufteilen. Die
-  Vorschau zeigt die Teiltermine.
-- Termine lassen sich in der Zeitachse ziehen. Zurück nach **Nicht zugewiesen** hebt die Zuweisung
-  auf.
-- Bei Konflikten fragt die Anwendung vor dem Speichern nach.
+- Im Kalender einen Tag auswählen; zwischen **2 Wochen** und **4 Wochen** wechseln und bei Bedarf weiterblättern.
+- Das **Tagespensum** per Schieberegler einstellen. Der übrige Aufwand wird auf freie folgende Arbeitstage verteilt; die Vorschau zeigt alle Abschnitte vor dem Speichern.
+- Standardmäßig beginnt jede Person zur ersten freien Uhrzeit. Die **Startzeit** lässt sich ändern.
+- **Mehrtägig** innerhalb des Kalenders wählen, um einen zusammenhängenden Zeitraum einschließlich Nächten festzulegen: Anfangs- und Endtag auswählen und die Uhrzeiten prüfen.
+- Eine oder mehrere Personen auswählen. Anteile sind zunächst gleich verteilt und lassen sich anpassen; zusammen ergeben sie 100 %.
+- Beim Ziehen einer zu großen Aufgabe zeigt die Anwendung die automatische Aufteilung zur Bestätigung. Bestehende Teiltermine können einzeln verschoben werden.
+- Zurück nach **Nicht zugewiesen** hebt die Zuweisung auf. Bei bewusster Überbuchung ist eine Konfliktbestätigung erforderlich.
+
+### Planungsvorschläge
+
+**Planungsvorschläge** öffnen und die gewünschte Woche wählen. Auch lange Aufgaben werden vollständig bei einer Person auf freie Arbeitszeiten verteilt. Eigene Fristen und die benötigten Zeiten der Nachfolger bestimmen die Reihenfolge; bei Gleichstand entscheidet die Priorität. Bestätigte und fixierte Termine bleiben erhalten.
+
+Je Aufgabe erscheint ein gemeinsamer Eintrag mit allen Abschnitten, der Begründung und dem Fristpuffer. **Alternative anzeigen** nennt ihre Termine und die geänderte Fertigstellung; **Alternative verwenden** ersetzt die gesamte Aufgabengruppe. **Übernehmen** bestätigt den Entwurf, **Verwerfen** entfernt ihn. Aufgaben ohne vollständigen Platz bleiben mit Grund offen. Frühere Fristen können auch niedrigere Prioritäten vorziehen; bei einem Engpass wird dies ausdrücklich genannt.
 
 ### Team, Projekte und Übersicht
 
@@ -65,6 +72,8 @@ Eine Aufgabe unter **Nicht zugewiesen** anklicken oder auf eine Person ziehen.
 - **Tag / Woche** wechselt den Zoom. Die Kopfleiste zeigt offene Aufgaben, Auslastung und
   Konflikte.
 - Das Rückgängig-Symbol stellt den letzten Planstand wieder her (Projektleitung).
+
+Offene, noch nicht zugewiesene Beispielaufgaben erhalten beim Docker-Start aktuelle Fälligkeiten. Auch manuell geänderte Fristen dieser Beispiele werden dabei erneuert; eigene Aufgaben und bestehende Termine bleiben erhalten.
 
 ## Stoppen und erneut starten
 
@@ -168,3 +177,9 @@ Produktentscheidungen vorgegeben. Die Agenten haben Vorschläge gemacht, umgeset
    Docker.
 
 Änderungen wurden getestet und über Branches zusammengeführt.
+
+## Prüfungen und Aktualisierung
+
+Automatische Tests mit Node.js 24: `npm test`. Der PostgreSQL-Test benötigt zusätzlich `DATABASE_URL` als lokale Verbindungsvorlage und `PROPOSAL_TEST_PG_SOCKET` als Verwaltungssocket; ohne Socket wird er ausdrücklich übersprungen. Regeln und Abnahme: [Planungsvorschläge](docs/PROPOSALS.md).
+
+Bei Aktualisierung ohne Docker vor `npm start` einmal `npm run db:setup` ausführen; Docker wendet neue Migrationen beim Start an.

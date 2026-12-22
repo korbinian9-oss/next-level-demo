@@ -1,5 +1,4 @@
 import { hours } from '../../shared/hours.ts';
-import { personLabel } from '../../shared/personLabel.ts';
 import {
   assignmentKey,
   maxTaskMinutes,
@@ -9,7 +8,7 @@ import {
   type Plan,
   type Slot,
 } from '../../shared/planning.ts';
-import { dependencyOrder, projectIssue, projectWindow, retainedAssignments } from './projects.ts';
+import { projectIssue } from './projects.ts';
 
 // UTC is used only as a civil calendar calculator, never as the planning timezone.
 const civil = (value: string) => Date.parse(`${value}:00Z`);
@@ -130,18 +129,6 @@ function workWindow(
   };
 }
 
-function proposalWeek(plan: Plan, reserved: Assignment[], startDate: string, now: string) {
-  const members = plan.people.toSorted((a, b) => a.id.localeCompare(b.id));
-  return dates(startDate, 7).map((date) => {
-    const windows: WorkWindow[] = [];
-    for (const person of members) {
-      const window = workWindow(plan, person, date, reserved, now);
-      if (window) windows.push(window);
-    }
-    return windows;
-  });
-}
-
 export function freeWorkdaySlots(
   plan: Plan,
   person: Plan['people'][number],
@@ -173,50 +160,6 @@ export function freeWorkdaySlots(
 
 type PlacementBounds = { earliestStart?: string; latestEnd?: string };
 
-function firstGap(
-  window: WorkWindow,
-  duration: number,
-  replacing: Assignment | undefined,
-  bounds: PlacementBounds | undefined,
-) {
-  const release = replacing && window.busy.includes(replacing);
-  if (window.remaining + (release ? duration : 0) < duration) return;
-  let cursor = bounds?.earliestStart ? later(window.startAt, bounds.earliestStart) : window.startAt;
-  const end = bounds?.latestEnd ? earlier(window.endAt, bounds.latestEnd) : window.endAt;
-  function fit(limit: string): Slot | undefined {
-    const startAt = release && cursor === replacing.startAt ? addMinutes(cursor, 1) : cursor;
-    if (startAt >= limit) return;
-    const endAt = addMinutes(startAt, duration);
-    if (endAt <= limit) return { personId: window.personId, startAt, endAt };
-  }
-  for (const item of window.busy) {
-    if (item === replacing) continue;
-    const gap = fit(earlier(item.startAt, end));
-    if (gap) return gap;
-    cursor = later(cursor, item.endAt);
-    if (cursor >= end) return;
-  }
-  return fit(end);
-}
-
-function firstOpening(
-  week: WorkWindow[][],
-  duration: number,
-  replacing?: Assignment,
-  bounds?: PlacementBounds,
-) {
-  for (const day of week) {
-    let best: { slot: Slot; window: WorkWindow } | undefined;
-    // Windows are in person ID order, the tie-breaker for simultaneous starts.
-    for (const window of day) {
-      if (best && window.startAt >= best.slot.startAt) continue;
-      const slot = firstGap(window, duration, replacing, bounds);
-      if (slot && (!best || slot.startAt < best.slot.startAt)) best = { slot, window };
-    }
-    if (best) return best;
-  }
-}
-
 export function deadlineNote(dueAt: string | null, endAt: string) {
   if (!dueAt) return '';
   const [year, month, day] = dueAt.slice(0, 10).split('-');
@@ -246,156 +189,7 @@ export function proposalReason(
     .join(' ');
 }
 
-// A failed placement bounds the largest available block. Reuse the planner's
-// own checks so that split gaps, earlier bookings and capacity count identically.
-function missingSlotReason(
-  plan: Plan,
-  week: WorkWindow[][],
-  startDate: string,
-  now: string,
-  duration: number,
-) {
-  const members = plan.people;
-  if (!members.length) return 'Keine Teammitglieder für die Planung vorhanden.';
-  const germanDate = (value: string) => value.slice(0, 10).split('-').reverse().join('.');
-  const start = germanDate(startDate);
-  if (now >= addMinutes(midnight(startDate), 7 * 1440))
-    return `Die Woche ab ${start} ist vorbei. Bitte eine spätere Woche wählen.`;
-  const first = week.find((windows) => windows.length)?.[0];
-  if (!first)
-    return `In der Woche ab ${start} war keine Arbeitszeit mehr verfügbar. Arbeitszeiten und Abwesenheiten prüfen.`;
-  let longest = 0;
-  let limit = duration;
-  let candidate = first;
-  while (longest + 1 < limit) {
-    const minutes = Math.floor((limit + longest) / 2);
-    const opening = firstOpening(week, minutes);
-    if (!opening) limit = minutes;
-    else {
-      longest = minutes;
-      candidate = opening.window;
-    }
-  }
-  const label = personLabel(plan.people, candidate.personId);
-  const day = germanDate(candidate.startAt);
-  if (longest)
-    return `Woche ab ${start} · Im gesamten Team ${longest === 1 ? 'war' : 'waren'} höchstens ${hours(longest)} am Stück frei (${label}, ${day}).`;
-
-  // A single person's example cannot explain an entirely booked week.
-  // Limit the summary to days that still had working hours at planning time.
-  const windows = week.flat();
-  if (windows.length === 1) {
-    const who = `In dieser Woche war nur noch für ${label} am ${day} Arbeitszeit vorgesehen.`;
-    if (candidate.remaining > 0) return `${who} Sie war vollständig belegt.`;
-    const capacity = members.find((p) => p.id === candidate.personId)!.capacityMinutes;
-    return `${who} Die Tageskapazität von ${hours(capacity)} war ausgeschöpft.`;
-  }
-  const people = new Set(windows.map((window) => window.personId)).size;
-  const weekdays = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-  const days = week
-    .filter((day) => day.length)
-    .map((day) => weekdays[new Date(civil(day[0]!.startAt)).getUTCDay()]);
-  const scope = `Woche ab ${start} · ${people} von ${members.length} Personen mit Arbeitszeit (${days.join(', ')}).`;
-  const exhausted = windows.filter((window) => window.remaining <= 0).length;
-  if (exhausted === windows.length) return `${scope} Alle Tageskapazitäten waren ausgeschöpft.`;
-  if (!exhausted) return `${scope} Die Arbeitszeit war überall vollständig belegt.`;
-  return `${scope} ${exhausted}× Tageskapazität ausgeschöpft, ${windows.length - exhausted}× Arbeitszeit vollständig belegt.`;
-}
-
-export function generateScheduleProposal(
-  plan: Plan,
-  startDate: string,
-  now: string,
-): { assignments: Assignment[]; unplanned: Plan['unplanned'] } {
-  const reserved = retainedAssignments(plan);
-  const reservedIds = new Set(reserved.map((a) => a.taskId));
-  const ranks = { high: 0, medium: 1, low: 2 };
-  const tasks = plan.tasks
-    .filter((t) => !reservedIds.has(t.id) && t.status !== 'in_progress' && t.status !== 'done')
-    .sort(
-      (a, b) =>
-        ranks[a.priority] - ranks[b.priority] ||
-        (a.dueAt ?? '9999').localeCompare(b.dueAt ?? '9999') ||
-        a.id.localeCompare(b.id),
-    );
-  const week = proposalWeek(plan, reserved, startDate, now);
-  const draft = { ...plan, assignments: [...reserved] };
-  const assignments: Assignment[] = [];
-  const unplanned: Plan['unplanned'] = [];
-  // Reuse the same explanation while no new placement has changed the week.
-  let shortage: string | undefined;
-  const ordered = dependencyOrder(tasks);
-  if (!ordered)
-    return {
-      assignments,
-      unplanned: tasks.map((task) => ({
-        taskId: task.id,
-        reason: 'Die Aufgabenabhängigkeiten bilden einen Kreis.',
-      })),
-    };
-  for (const task of ordered) {
-    const bounds = projectWindow(draft, task);
-    const members = bounds.memberIds;
-    const eligible = members
-      ? week.map((day) => day.filter((window) => members.includes(window.personId)))
-      : week;
-    const opening =
-      !bounds.issue && firstOpening(eligible, task.durationMinutes, undefined, bounds);
-    if (!opening) {
-      if (task.projectId) {
-        const reason =
-          bounds.issue ??
-          (members?.length
-            ? 'Kein freies Zeitfenster im Projektteam unter Berücksichtigung der Vorgänger und Nachfolger.'
-            : 'Das Projekt hat keine einplanbaren Teammitglieder.');
-        unplanned.push({ taskId: task.id, reason });
-        continue;
-      }
-      shortage ??= missingSlotReason(
-        plan,
-        week,
-        startDate,
-        now,
-        Math.min(task.durationMinutes, 1440),
-      );
-      const reason =
-        task.durationMinutes >= 1440
-          ? `${shortage} Mehrtägige Aufgaben bitte manuell einplanen.`
-          : shortage;
-      unplanned.push({ taskId: task.id, reason });
-      continue;
-    }
-    shortage = undefined;
-    const { slot, window } = opening;
-    const assignment: Assignment = {
-      ...slot,
-      taskId: task.id,
-      state: 'proposed',
-      isLocked: false,
-      isManual: false,
-      reason: proposalReason(task, slot.endAt, 'first'),
-      alternative: null,
-    };
-    assignments.push(assignment);
-    draft.assignments.push(assignment);
-    window.busy.push(assignment);
-    window.busy.sort(byStart);
-    window.remaining -= task.durationMinutes;
-  }
-  // Alternatives replace their task and must also fit all later proposals in the final draft.
-  const tasksById = new Map(tasks.map((task) => [task.id, task]));
-  for (const assignment of assignments) {
-    const duration = minutesBetween(assignment.startAt, assignment.endAt);
-    const task = tasksById.get(assignment.taskId)!;
-    const bounds = projectWindow(draft, task);
-    const members = bounds.memberIds;
-    const eligible = members
-      ? week.map((day) => day.filter((window) => members.includes(window.personId)))
-      : week;
-    assignment.alternative = firstOpening(eligible, duration, assignment, bounds)?.slot ?? null;
-  }
-  return { assignments, unplanned };
-}
+export { buildProposal as generateScheduleProposal } from './proposal.ts';
 
 export function stackOverlappingAssignments(assignments: Assignment[]): Record<string, number> {
   const rows: Record<string, number> = {};
@@ -586,11 +380,31 @@ export function proposalProblem(
   if (issue) return issue;
   if (earliestStart && slot.startAt < earliestStart)
     return 'Der Beginn liegt in der Vergangenheit.';
-  if (slot.endAt !== scheduledEnd(slot.startAt, task.durationMinutes))
+  const group = projectPlan.assignments
+    .filter((a) => a.taskId === item.taskId)
+    .map((a) => (a === item ? { ...a, ...slot } : a));
+  if (item.sharePercent !== undefined) {
+    if (
+      group.reduce((sum, a) => sum + minutesBetween(a.startAt, a.endAt), 0) !==
+        task.durationMinutes ||
+      (group.some((a) => !a.isManual) &&
+        group.some((a) => a.personId !== slot.personId || a.sharePercent !== 100))
+    )
+      return 'Die Teiltermine passen nicht mehr zum gesamten Aufgabenaufwand.';
+  } else if (slot.endAt !== scheduledEnd(slot.startAt, task.durationMinutes))
     return 'Das Zeitfenster passt nicht mehr zur Aufgabe.';
+  if (!item.isManual && task.dueAt && group.some((a) => a.endAt > task.dueAt!))
+    return 'Die Fälligkeit würde überschritten.';
   const date = slot.startAt.slice(0, 10);
   const candidate = { ...slot, taskId: task.id };
-  const day = inspectWorkday(plan, person, date, candidate);
+  const candidatePlan = {
+    ...plan,
+    assignments: [
+      ...plan.assignments.filter((a) => a.taskId !== item.taskId),
+      ...group.filter((a) => !plan.allAssignments || a.state === 'confirmed' || !a.isManual),
+    ],
+  };
+  const day = inspectWorkday(candidatePlan, person, date);
   const { outsideHours, collisions, overCapacity } = day.conflictsFor(candidate);
   if (!day.availableMinutes) return 'An diesem Tag nicht verfügbar.';
   if (outsideHours) return 'Der Termin liegt außerhalb der Arbeitszeit.';

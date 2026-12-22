@@ -52,7 +52,10 @@ export function TaskFields({
           <InputField
             label="Aufwand (Std:Min)"
             name="effort"
-            readOnly={assignment?.sharePercent !== undefined}
+            readOnly={
+              assignment?.sharePercent !== undefined &&
+              (assignment.state === 'confirmed' || assignment.isLocked)
+            }
             type="text"
             maxLength={7}
             required
@@ -80,9 +83,10 @@ export function TaskFields({
           </select>
         </label>
       </div>
-      {assignment?.sharePercent !== undefined && (
-        <small>Zum Ändern des Aufwands zuerst die Verteilung aufheben.</small>
-      )}
+      {assignment?.sharePercent !== undefined &&
+        (assignment.state === 'confirmed' || assignment.isLocked) && (
+          <small>Zum Ändern des Aufwands zuerst die Verteilung aufheben.</small>
+        )}
       {assignment && assignment.sharePercent === undefined && person && (
         <TimePreview
           preview={preview}

@@ -74,6 +74,7 @@ export const assignment = slot.extend({
   isManual: z.boolean().default(false),
   reason: z.string(),
   alternative: slot.nullable(),
+  alternativeSlots: z.array(slot).min(1).optional(),
 });
 export const plan = z.object({
   revision: z.int().nonnegative(),
@@ -135,6 +136,16 @@ export const command = z.discriminatedUnion('type', [
     shares: distributionShares,
     isLocked: z.boolean(),
   }),
+  z.object({
+    type: z.literal('schedule'),
+    taskId: z.uuid(),
+    durationMinutes: z.int().min(1).max(maxTaskMinutes),
+    placements: z
+      .array(slot.extend({ sharePercent, isLocked: z.boolean().optional() }))
+      .min(1)
+      .max(1000),
+    isLocked: z.boolean(),
+  }),
   z.object({ type: z.literal('backlog'), taskId: z.uuid() }),
   z.object({ type: z.literal('restore') }),
 ]);
@@ -159,4 +170,30 @@ export function assignmentKey(item: Pick<Assignment, 'taskId' | 'sharePercent'> 
 
 export function sameSlot(a: Slot, b: Slot) {
   return a.personId === b.personId && a.startAt === b.startAt && a.endAt === b.endAt;
+}
+
+// Older one-slot proposals remain readable; new alternatives replace the whole task.
+export function taskAlternative(plan: Plan, taskId: string): Slot[] {
+  const entries = plan.assignments.filter((a) => a.taskId === taskId);
+  return (
+    entries.find((a) => a.alternativeSlots)?.alternativeSlots ??
+    (entries[0]?.alternative ? [entries[0].alternative] : [])
+  );
+}
+export function alternativePlan(plan: Plan, taskId: string): Plan {
+  const original = plan.assignments.find((a) => a.taskId === taskId)!;
+  const slots = taskAlternative(plan, taskId);
+  return {
+    ...plan,
+    assignments: [
+      ...plan.assignments.filter((a) => a.taskId !== taskId),
+      ...slots.map((slot) => ({
+        ...original,
+        ...slot,
+        sharePercent: slots.length > 1 ? 100 : undefined,
+        alternative: null,
+        alternativeSlots: undefined,
+      })),
+    ],
+  };
 }

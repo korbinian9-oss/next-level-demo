@@ -409,7 +409,11 @@ export function Tasks({
                       .join(', ')}
                   </div>
                 )}
-                {task.note && <p className="task-note">{task.note}</p>}
+                {task.note && (
+                  <p className="task-note">
+                    <strong>Bemerkung:</strong> {task.note}
+                  </p>
+                )}
                 <div className="task-badges">
                   <Priority value={task.priority} />
                   <span className={`task-badge task-status-${workflowStatus(task)}`}>

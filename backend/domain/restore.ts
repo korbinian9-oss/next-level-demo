@@ -40,7 +40,7 @@ export function previewRestore(plan: Plan, previous: Plan) {
       return {
         issue: `Für „${task.title}“ liegt das Ende des Zeitraums außerhalb des gültigen Kalenders oder die Dauer ist ungültig. Prüfe die Dauer der Aufgabe.`,
       };
-    assignments.push({ ...item, endAt, alternative: null });
+    assignments.push({ ...item, endAt, alternative: null, alternativeSlots: undefined });
   }
   const issue = projectPlanIssue({ ...plan, assignments });
   if (issue) return { issue };

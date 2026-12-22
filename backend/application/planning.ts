@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { sameSlot, type Mutation, type Plan } from '../../shared/planning.ts';
+import {
+  alternativePlan,
+  taskAlternative,
+  sameSlot,
+  type Mutation,
+  type Plan,
+} from '../../shared/planning.ts';
 import { previewDistribution, segmentMoveIssue } from '../domain/distribution.ts';
 import {
   exceptionDateProblem,
@@ -23,7 +29,9 @@ import {
   retainedAssignments,
 } from '../domain/projects.ts';
 import { previewRestore } from '../domain/restore.ts';
+import { manualScheduleIssue } from '../domain/manual-schedule.ts';
 import { PlanningError } from './planning-error.ts';
+import { alternativeConsequence } from '../domain/proposal.ts';
 
 const manualReason = 'Manuell eingeplant.';
 
@@ -177,7 +185,10 @@ export function planningService(store: PlanningStore, now: () => Date = () => ne
             if (
               timingChanged &&
               plan.assignments.some(
-                (item) => item.taskId === value.id && item.sharePercent !== undefined,
+                (item) =>
+                  item.taskId === value.id &&
+                  item.sharePercent !== undefined &&
+                  (item.state === 'confirmed' || item.isLocked),
               )
             )
               throw new PlanningError(409);
@@ -197,7 +208,44 @@ export function planningService(store: PlanningStore, now: () => Date = () => ne
               if (command.dependsOn.length) saved.dependsOn = command.dependsOn.toSorted();
               else delete saved.dependsOn;
             }
-            const assignment = plan.assignments.find((item) => item.taskId === value.id);
+            if (
+              timingChanged &&
+              plan.assignments.some((a) => a.taskId === value.id && a.sharePercent !== undefined)
+            ) {
+              const affected = new Set([value.id]);
+              for (let changed = true; changed;) {
+                changed = false;
+                for (const other of plan.tasks)
+                  if (!affected.has(other.id) && other.dependsOn?.some((id) => affected.has(id))) {
+                    affected.add(other.id);
+                    changed = true;
+                  }
+              }
+              if (
+                plan.assignments.some(
+                  (a) => affected.has(a.taskId) && (a.state === 'confirmed' || a.isLocked),
+                )
+              )
+                throw new PlanningError(
+                  409,
+                  'Die Änderung betrifft bestätigte oder fixierte Nachfolger. Bitte zuerst deren Planung anpassen.',
+                );
+              plan.assignments = plan.assignments.filter((a) => !affected.has(a.taskId));
+              plan.unplanned = [
+                ...plan.unplanned.filter((u) => !affected.has(u.taskId)),
+                ...[...affected].toSorted().map((taskId) => ({
+                  taskId,
+                  reason:
+                    'Aufwand oder Vorgänger geändert. Bitte den Planungsvorschlag neu erstellen.',
+                })),
+              ];
+            }
+            const group = plan.assignments.filter((item) => item.taskId === value.id);
+            for (const entry of group) {
+              entry.alternative = null;
+              delete entry.alternativeSlots;
+            }
+            const assignment = group[0];
             if (assignment && revise) {
               if (timingChanged) {
                 assignment.endAt = requireScheduledEnd(assignment.startAt, value.durationMinutes);
@@ -205,11 +253,12 @@ export function planningService(store: PlanningStore, now: () => Date = () => ne
                 assertProjectRule(projectIssue(plan, value.id, assignment));
               }
               if (assignment.state === 'proposed')
-                assignment.reason = proposalReason(
-                  value,
-                  assignment.endAt,
-                  assignment.isManual ? 'manual' : 'revised',
-                );
+                for (const part of group)
+                  part.reason = proposalReason(
+                    value,
+                    group.reduce((end, a) => (a.endAt > end ? a.endAt : end), assignment.endAt),
+                    assignment.isManual ? 'manual' : 'revised',
+                  );
             }
             break;
           }
@@ -310,6 +359,7 @@ export function planningService(store: PlanningStore, now: () => Date = () => ne
             for (const item of plan.assignments) {
               item.state = 'confirmed';
               item.alternative = null;
+              delete item.alternativeSlots;
             }
             plan.unplanned = [];
             break;
@@ -318,6 +368,49 @@ export function planningService(store: PlanningStore, now: () => Date = () => ne
             plan.assignments = plan.assignments.filter((item) => item.state === 'confirmed');
             plan.unplanned = [];
             break;
+          case 'schedule': {
+            const task = assertEditable(plan, command.taskId);
+            assertProjectRule(manualScheduleIssue(plan, command));
+            const existing = plan.assignments.filter((item) => item.taskId === task.id);
+            const placements = command.placements.toSorted(
+              (a, b) => a.startAt.localeCompare(b.startAt) || a.personId.localeCompare(b.personId),
+            );
+            if (
+              task.durationMinutes === command.durationMinutes &&
+              existing.length === placements.length &&
+              placements.every((slot) =>
+                existing.some(
+                  (item) =>
+                    sameSlot(item, slot) &&
+                    (item.sharePercent ?? 100) === slot.sharePercent &&
+                    item.isLocked === (slot.isLocked ?? command.isLocked),
+                ),
+              )
+            )
+              return null;
+            const state = existing[0]?.state ?? 'confirmed';
+            if (state === 'confirmed') {
+              previous = snapshot(plan);
+              if (task.durationMinutes !== command.durationMinutes)
+                previous.undoDurationTaskId = task.id;
+            }
+            task.durationMinutes = command.durationMinutes;
+            plan.assignments = plan.assignments.filter((item) => item.taskId !== task.id);
+            plan.assignments.push(
+              ...placements.map((slot) => ({
+                ...slot,
+                sharePercent: placements.length > 1 ? slot.sharePercent : undefined,
+                taskId: task.id,
+                state,
+                isLocked: slot.isLocked ?? command.isLocked,
+                isManual: true,
+                reason: manualReason,
+                alternative: null,
+              })),
+            );
+            plan.unplanned = plan.unplanned.filter((item) => item.taskId !== task.id);
+            break;
+          }
           case 'distribute': {
             const task = assertEditable(plan, command.taskId);
             for (const share of command.shares) {
@@ -387,8 +480,19 @@ export function planningService(store: PlanningStore, now: () => Date = () => ne
                 return null;
               const siblings = taskAssignments.filter((item) => item !== existing);
               assertProjectRule(segmentMoveIssue(siblings, existing, { personId, startAt, endAt }));
-              previous = snapshot(plan);
-              Object.assign(existing, { personId, startAt, endAt, isLocked, reason: manualReason });
+              if (existing.state === 'confirmed') previous = snapshot(plan);
+              for (const part of taskAssignments) {
+                part.alternative = null;
+                delete part.alternativeSlots;
+              }
+              Object.assign(existing, {
+                personId,
+                startAt,
+                endAt,
+                isLocked,
+                reason: manualReason,
+                isManual: true,
+              });
               break;
             }
             const durationMinutes =
@@ -442,16 +546,19 @@ export function planningService(store: PlanningStore, now: () => Date = () => ne
           }
           case 'alternative': {
             const task = assertEditable(plan, command.taskId);
-            const item = plan.assignments.find((item) => item.taskId === command.taskId);
-            if (!item || item.state !== 'proposed' || item.isLocked || !item.alternative)
+            const group = plan.assignments.filter((item) => item.taskId === command.taskId);
+            const item = group[0];
+            const slots = taskAlternative(plan, task.id);
+            if (!item || group.some((a) => a.state !== 'proposed' || a.isLocked) || !slots.length)
               throw new PlanningError(409);
-            assertProjectRule(proposalProblem(plan, item, item.alternative, berlinNow(now())));
-            const alternative = item.alternative;
-            Object.assign(item, alternative, {
-              alternative: null,
-              reason: proposalReason(task, alternative.endAt, 'alternative'),
-              isManual: false,
-            });
+            const candidate = alternativePlan(plan, task.id);
+            const replacement = candidate.assignments.filter((a) => a.taskId === task.id);
+            for (const part of replacement)
+              assertProjectRule(proposalProblem(candidate, part, part, berlinNow(now())));
+            const oldEnd = group.reduce((end, a) => (a.endAt > end ? a.endAt : end), item.endAt);
+            const reason = alternativeConsequence(oldEnd, slots, task.dueAt);
+            for (const part of replacement) Object.assign(part, { reason, isManual: false });
+            plan.assignments = candidate.assignments;
             break;
           }
           case 'restore': {
@@ -473,6 +580,8 @@ export function planningService(store: PlanningStore, now: () => Date = () => ne
         if (['savePerson', 'saveProject', 'saveTask'].includes(command.type))
           assertProjectRule(projectDefinitionIssue(plan));
         assertProjectRule(projectPlanIssue(plan));
+        if (!['generate', 'alternative'].includes(command.type))
+          for (const item of plan.assignments) delete item.alternativeSlots;
         for (const item of plan.assignments) {
           if (item.alternative && projectIssue(plan, item.taskId, item.alternative))
             item.alternative = null;

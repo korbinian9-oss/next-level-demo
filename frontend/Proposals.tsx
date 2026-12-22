@@ -1,13 +1,13 @@
+import { alternativeConsequence } from '../backend/domain/proposal.ts';
 import { Priority } from './Priority.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Plan, Command, Slot } from '../shared/planning.ts';
 import { InputField } from './InputField.tsx';
-import { latestPlanningStart } from '../shared/planning.ts';
+import { alternativePlan, taskAlternative, latestPlanningStart } from '../shared/planning.ts';
 import {
   addMinutes,
   automaticApprovalPlan,
   berlinNow,
-  deadlineNote,
   proposalProblem,
 } from '../backend/domain/planner.ts';
 import { compareTasks, dateLabel, personLabel } from './format.ts';
@@ -50,20 +50,34 @@ export function Proposals({
   const [retryWeek, setRetryWeek] = useState(false);
   const { unplanned, drafts, checks, entries, blocked } = useMemo(() => {
     const tasks = new Map(plan.tasks.map((task) => [task.id, task]));
-    const drafts = plan.assignments.filter((entry) => entry.state === 'proposed');
+    const parts = plan.assignments
+      .filter((entry) => entry.state === 'proposed')
+      .toSorted(
+        (a, b) => a.startAt.localeCompare(b.startAt) || a.personId.localeCompare(b.personId),
+      );
+    const drafts = [
+      ...new Map(parts.map((a) => [a.taskId, parts.find((p) => p.taskId === a.taskId)!])).values(),
+    ];
     const automatic = automaticApprovalPlan(plan);
     const checks = drafts
       .map((assignment) => ({
         assignment,
         task: tasks.get(assignment.taskId),
-        problem: proposalProblem(assignment.isManual ? plan : automatic, assignment, assignment),
+        segments: parts.filter((a) => a.taskId === assignment.taskId),
+        blocksApproval: parts
+          .filter((a) => a.taskId === assignment.taskId && !a.isManual)
+          .some((a) => !!proposalProblem(automatic, a, a)),
+        problem: parts
+          .filter((a) => a.taskId === assignment.taskId)
+          .map((a) => proposalProblem(a.isManual ? plan : automatic, a, a))
+          .find(Boolean),
       }))
       .sort((a, b) => (a.task && b.task ? compareTasks(a.task, b.task) : 0));
     const unplanned = plan.unplanned
       .map((item) => ({ ...item, task: tasks.get(item.taskId) }))
       .sort((a, b) => (a.task && b.task ? compareTasks(a.task, b.task) : 0));
     // Approval applies to the complete draft even if its first conflict is on a later page.
-    const blocked = checks.find(({ assignment, problem }) => !assignment.isManual && problem);
+    const blocked = checks.find((item) => item.blocksApproval);
     const entries = [
       ...checks.map((item) => item.assignment.taskId),
       ...unplanned.map((item) => item.taskId),
@@ -92,12 +106,20 @@ export function Proposals({
   const sharedReason =
     waiting.length > 1 && waiting.every((item) => item.reason === waiting[0]?.reason);
   const now = berlinNow(new Date());
-  const shown = checks.slice(start, start + size).map((item) => ({
-    ...item,
-    alternativeProblem:
-      item.assignment.alternative &&
-      proposalProblem(plan, item.assignment, item.assignment.alternative, now),
-  }));
+  const shown = checks.slice(start, start + size).map((item) => {
+    const alternatives = taskAlternative(plan, item.assignment.taskId);
+    const candidate = alternatives.length ? alternativePlan(plan, item.assignment.taskId) : plan;
+    return {
+      ...item,
+      alternatives,
+      alternativeProblem: alternatives.length
+        ? candidate.assignments
+            .filter((a) => a.taskId === item.assignment.taskId)
+            .map((a) => proposalProblem(candidate, a, a, now))
+            .find(Boolean)
+        : undefined,
+    };
+  });
   const list = useRef<HTMLDivElement>(null);
   const [focusTask, setFocusTask] = useState(selectedTask);
   function jump(taskId: string) {
@@ -289,71 +311,89 @@ export function Proposals({
               </div>
             )}
             <div ref={list} className="proposal-list" key={start}>
-              {shown.map(({ assignment, task, problem, alternativeProblem }) => (
-                <article className="proposal" key={assignment.taskId}>
-                  <h3
-                    tabIndex={-1}
-                    data-proposal={assignment.taskId}
-                    aria-describedby={'proposal-' + assignment.taskId}
-                  >
-                    {task?.title}
-                  </h3>
-                  {task?.projectId && (
-                    <div className="task-project">
-                      {projectNames.get(task.projectId)}
-                      {task.dependsOn?.length
-                        ? ' · Nach ' + task.dependsOn.map((id) => taskNames.get(id)).join(', ')
-                        : ''}
-                    </div>
-                  )}
-                  {task?.note && <p className="task-note">{task.note}</p>}
-                  <div id={'proposal-' + assignment.taskId}>
-                    {drafts.length > 1 ? (
-                      <button
-                        type="button"
-                        className="plain proposal-slot"
-                        onClick={() => {
-                          reveal(assignment.taskId);
-                          close();
-                        }}
-                      >
-                        <span className="visually-hidden">{task?.title} im Plan anzeigen, </span>
-                        {describe(assignment)}
-                      </button>
-                    ) : (
-                      describe(assignment)
+              {shown.map(
+                ({ assignment, segments, alternatives, task, problem, alternativeProblem }) => (
+                  <article className="proposal" key={assignment.taskId}>
+                    <h3
+                      tabIndex={-1}
+                      data-proposal={assignment.taskId}
+                      aria-describedby={'proposal-' + assignment.taskId}
+                    >
+                      {task?.title}
+                    </h3>
+                    {task?.projectId && (
+                      <div className="task-project">
+                        {projectNames.get(task.projectId)}
+                        {task.dependsOn?.length
+                          ? ' · Nach ' + task.dependsOn.map((id) => taskNames.get(id)).join(', ')
+                          : ''}
+                      </div>
                     )}
-                    {problem ? (
-                      <p className="error">{problem}</p>
-                    ) : (
-                      <p className="reason">{assignment.reason}</p>
-                    )}
-                  </div>
-                  {assignment.alternative && !assignment.isLocked && (
-                    <details>
-                      <summary>Alternative anzeigen</summary>
-                      {describe(assignment.alternative)}
-                      {alternativeProblem ? (
-                        <p className="error">{alternativeProblem}</p>
+                    {task?.note && <p className="task-note">{task.note}</p>}
+                    <div id={'proposal-' + assignment.taskId}>
+                      {drafts.length > 1 ? (
+                        <button
+                          type="button"
+                          className="plain proposal-slot"
+                          onClick={() => {
+                            reveal(assignment.taskId);
+                            close();
+                          }}
+                        >
+                          <span className="visually-hidden">{task?.title} im Plan anzeigen, </span>
+                          {segments.map((part, index) => (
+                            <span key={index}>
+                              {describe(part)}
+                              {index < segments.length - 1 && <br />}
+                            </span>
+                          ))}
+                        </button>
                       ) : (
-                        task?.dueAt && (
-                          <p>{deadlineNote(task.dueAt, assignment.alternative.endAt)}</p>
-                        )
+                        segments.map((part, index) => <div key={index}>{describe(part)}</div>)
                       )}
-                      <button
-                        disabled={!!alternativeProblem}
-                        onClick={async () => {
-                          if (await submit({ type: 'alternative', taskId: assignment.taskId })) {
-                            jump(assignment.taskId);
-                          }
-                        }}
-                      >
-                        Alternative verwenden
-                      </button>
-                    </details>
-                  )}
-                </article>
-              ))}
+                      {problem ? (
+                        <p className="error">{problem}</p>
+                      ) : (
+                        <p className="reason">{assignment.reason}</p>
+                      )}
+                    </div>
+                    {alternatives.length > 0 && !segments.some((a) => a.isLocked) && (
+                      <details>
+                        <summary>Alternative anzeigen</summary>
+                        {alternatives.map((slot, index) => (
+                          <div key={index}>{describe(slot)}</div>
+                        ))}
+                        {alternativeProblem ? (
+                          <p className="error">{alternativeProblem}</p>
+                        ) : (
+                          task && (
+                            <p>
+                              {alternativeConsequence(
+                                segments.reduce(
+                                  (end, a) => (a.endAt > end ? a.endAt : end),
+                                  assignment.endAt,
+                                ),
+                                alternatives,
+                                task.dueAt,
+                              )}
+                            </p>
+                          )
+                        )}
+                        <button
+                          disabled={!!alternativeProblem}
+                          onClick={async () => {
+                            if (await submit({ type: 'alternative', taskId: assignment.taskId })) {
+                              jump(assignment.taskId);
+                            }
+                          }}
+                        >
+                          Alternative verwenden
+                        </button>
+                      </details>
+                    )}
+                  </article>
+                ),
+              )}
               {waiting.map((item, index) => (
                 <p
                   className={sharedReason ? 'proposal-waiting' : 'error'}

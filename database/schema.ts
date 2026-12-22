@@ -15,7 +15,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { maxTaskMinutes } from '../shared/planning.ts';
+import { type Slot, maxTaskMinutes } from '../shared/planning.ts';
 
 export const customers = pgTable('customers', {
   id: uuid('id').primaryKey(),
@@ -236,6 +236,7 @@ export const assignments = pgTable(
     isLocked: boolean('is_locked').notNull(),
     isManual: boolean('is_manual').notNull().default(false),
     reason: text('reason').notNull(),
+    alternativeSlots: jsonb('alternative_slots').$type<Slot[]>(),
     alternativePersonId: uuid('alternative_person_id'),
     alternativeStartAt: timestamp('alternative_start_at', { mode: 'string' }),
     alternativeEndAt: timestamp('alternative_end_at', { mode: 'string' }),
@@ -247,7 +248,11 @@ export const assignments = pgTable(
       .where(sql`${t.sharePercent} is null`),
     check(
       'task_assignments_share_check',
-      sql`${t.sharePercent} is null or (${t.sharePercent} between 1 and 100 and ${t.state} = 'confirmed' and ${t.alternativePersonId} is null)`,
+      sql`${t.sharePercent} is null or (${t.sharePercent} between 1 and 100 and ${t.alternativePersonId} is null)`,
+    ),
+    check(
+      'task_assignments_alternative_slots_check',
+      sql`${t.alternativeSlots} is null or (${t.state} = 'proposed' and jsonb_typeof(${t.alternativeSlots}) = 'array' and jsonb_array_length(${t.alternativeSlots}) > 0)`,
     ),
     check('task_assignments_check', sql`${t.startAt} < ${t.endAt}`),
     check('task_assignments_state_check', sql`${t.state} in ('proposed','confirmed')`),

@@ -140,7 +140,9 @@ export function Planning({ user, onSessionEnd }: { user: SessionUser; onSessionE
     () => plan && evaluateConflictsAndWorkload(plan, startDate, days),
     [plan, startDate, days],
   );
-  const count = plan?.assignments.filter((entry) => entry.state === 'proposed').length ?? 0;
+  const count = new Set(
+    plan?.assignments.filter((entry) => entry.state === 'proposed').map((a) => a.taskId),
+  ).size;
   const error = loadError || writeError;
   const busy = pending || loading || loggingOut;
   const disabled = busy || !plan || !!editor || !!loadError;
@@ -294,7 +296,7 @@ export function Planning({ user, onSessionEnd }: { user: SessionUser; onSessionE
       setNotice('Projekt gespeichert.');
       return true;
     }
-    if (command.type === 'distribute') {
+    if (command.type === 'distribute' || command.type === 'schedule') {
       const first = updated.assignments
         .filter((a) => a.taskId === command.taskId)
         .sort((a, b) => a.startAt.localeCompare(b.startAt))[0];

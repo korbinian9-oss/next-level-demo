@@ -158,28 +158,3 @@ Mit **Strg+C** beenden. Für weitere Starts genügt `npm start`; Änderungen ble
 erhalten.
 
 </details>
-
-## Vorgehen und Verlauf
-
-Das Projekt entstand in Zusammenarbeit mit KI-Agenten. Ich habe Ziele, Anforderungen und
-Produktentscheidungen vorgegeben. Die Agenten haben Vorschläge gemacht, umgesetzt und geprüft.
-
-1. **Gemeinsame Basis (17.12.):** Architektur, Grundsätze („Make the next change easier“) und
-   Arbeitsregeln standen vor dem ersten Code.
-2. **Teamplanung (18.12.):** Aufgaben, Verfügbarkeiten und Planungsvorschläge, erstes Release als
-   Planraum 1.0.0.
-3. **Next-Level 1.1.0 (18.–19.12.):** Ein Hauptagent koordinierte spezialisierte Agenten. Beim
-   Prüfen fehlte das Gantt-Diagramm aus meinem Mockup; die Nachforderung führte zu Änderungen vom
-   Datenmodell bis zur Oberfläche.
-4. **Firmen und Projekte (20.12.):** Demo-Anmeldung, Projektteams, Abhängigkeiten, verteilbarer
-   Aufwand und persönliche Wochenansicht.
-5. **Demo (21.–22.12.):** Offene Startaufgaben, Selbstzuweisung der Projektleitung und Start über
-   Docker.
-
-Änderungen wurden getestet und über Branches zusammengeführt.
-
-## Prüfungen und Aktualisierung
-
-Automatische Tests mit Node.js 24: `npm test`. Der PostgreSQL-Test benötigt zusätzlich `DATABASE_URL` als lokale Verbindungsvorlage und `PROPOSAL_TEST_PG_SOCKET` als Verwaltungssocket; ohne Socket wird er ausdrücklich übersprungen. Regeln und Abnahme: [Planungsvorschläge](docs/PROPOSALS.md).
-
-Bei Aktualisierung ohne Docker vor `npm start` einmal `npm run db:setup` ausführen; Docker wendet neue Migrationen beim Start an.

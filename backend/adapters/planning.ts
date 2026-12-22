@@ -124,9 +124,10 @@ async function load(db: NodePgDatabase, customerId: string) {
     })),
     rules,
     exceptions,
-    assignments: slots.map(({ sharePercent, ...s }) => ({
+    assignments: slots.map(({ sharePercent, alternativeSlots, ...s }) => ({
       ...s,
       ...(sharePercent === null ? {} : { sharePercent }),
+      ...(alternativeSlots ? { alternativeSlots } : {}),
       startAt: civil(s.startAt),
       endAt: civil(s.endAt),
       alternative:
@@ -176,6 +177,9 @@ function validateReferences(plan: Plan) {
         !work.has(a.taskId) ||
         (a.sharePercent === undefined && distributed.has(a.taskId)) ||
         a.startAt >= a.endAt ||
+        (a.alternativeSlots &&
+          (a.state !== 'proposed' ||
+            a.alternativeSlots.some((s) => !members.has(s.personId) || s.startAt >= s.endAt))) ||
         (a.alternative &&
           (!members.has(a.alternative.personId) || a.alternative.startAt >= a.alternative.endAt)),
     ) ||
@@ -416,6 +420,7 @@ export function postgresPlanningStore(db: NodePgDatabase) {
               customerId,
               id: current.assignmentIds.get(assignmentKey(item)) ?? randomUUID(),
               sharePercent: item.sharePercent ?? null,
+              alternativeSlots: item.alternativeSlots ?? null,
               alternativePersonId: alternative?.personId ?? null,
               alternativeStartAt: alternative?.startAt ?? null,
               alternativeEndAt: alternative?.endAt ?? null,
@@ -434,6 +439,7 @@ export function postgresPlanningStore(db: NodePgDatabase) {
                   isManual: excluded(assignments.isManual),
                   reason: excluded(assignments.reason),
                   sharePercent: excluded(assignments.sharePercent),
+                  alternativeSlots: excluded(assignments.alternativeSlots),
                   alternativePersonId: excluded(assignments.alternativePersonId),
                   alternativeStartAt: excluded(assignments.alternativeStartAt),
                   alternativeEndAt: excluded(assignments.alternativeEndAt),

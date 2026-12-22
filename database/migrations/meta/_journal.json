@@ -71,6 +71,13 @@
       "when": 1798243200000,
       "tag": "0009_directory_constraints",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798329600000,
+      "tag": "0010_split_proposals",
+      "breakpoints": true
     }
   ]
 }

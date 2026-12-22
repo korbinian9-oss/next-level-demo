@@ -103,3 +103,17 @@ Mit **Strg+C** beenden. Für weitere Starts genügt `npm start`; Änderungen ble
 erhalten.
 
 </details>
+
+## Planungsvorschläge
+
+Lange Aufgaben werden bei einer Person auf freie Arbeitszeiten verteilt. Fristen und
+Nachfolger bestimmen die Reihenfolge; bei gleichem spätestem Fertigstellungstermin entscheidet
+die Priorität. Bestätigte und fixierte Termine bleiben erhalten. Nicht vollständig passende
+Aufgaben bleiben mit Begründung offen. Alternativen ersetzen alle Teiltermine einer Aufgabe.
+
+Prüfungen mit Node.js 24: `npm test`. Der PostgreSQL-Test benötigt zusätzlich `DATABASE_URL`
+als lokale Verbindungsvorlage und `PROPOSAL_TEST_PG_SOCKET` als lokalen Verwaltungssocket;
+er erstellt ausschließlich eigene Testdatenbanken. Ohne Socket wird er als übersprungen gemeldet.
+Regeln und Abnahme: [Planungsvorschläge](docs/PROPOSALS.md).
+Bei einer Aktualisierung ohne Docker vor `npm start` einmal `npm run db:setup` ausführen;
+Docker wendet neue Migrationen beim Start an.

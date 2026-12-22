@@ -140,7 +140,9 @@ export function Planning({ user, onSessionEnd }: { user: SessionUser; onSessionE
     () => plan && evaluateConflictsAndWorkload(plan, startDate, days),
     [plan, startDate, days],
   );
-  const count = plan?.assignments.filter((entry) => entry.state === 'proposed').length ?? 0;
+  const count = new Set(
+    plan?.assignments.filter((entry) => entry.state === 'proposed').map((a) => a.taskId),
+  ).size;
   const error = loadError || writeError;
   const busy = pending || loading || loggingOut;
   const disabled = busy || !plan || !!editor || !!loadError;

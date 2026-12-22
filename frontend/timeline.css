@@ -121,7 +121,7 @@
   display: flex;
   align-items: center;
   font-size: 11px;
-  font-weight: 550;
+  font-weight: var(--weight-medium);
   color: var(--timeline-muted);
   gap: 3px;
   margin-left: 5px;
@@ -204,7 +204,7 @@
   border-color: #dddbe2;
   border-radius: 6px;
   font-size: 12px;
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   color: #24232b;
 }
 
@@ -418,7 +418,7 @@
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
 }
 
 .team-timeline__task-time,
@@ -427,7 +427,7 @@
   align-items: center;
   gap: 3px;
   font-size: 10px;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -440,7 +440,7 @@
 }
 
 .team-timeline__warning {
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
 }
 
 .team-timeline__grid[data-view='day'] .team-timeline__lane {
@@ -737,7 +737,7 @@
 
 .team-timeline__backlog-heading button.metric-link {
   text-align: start;
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   font-size: 12px;
   line-height: 1.2;
 }
@@ -803,7 +803,7 @@
 
 .team-timeline__backlog-item span {
   font-size: 10px;
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   color: var(--timeline-muted);
 }
 
@@ -996,7 +996,7 @@
 }
 .team-timeline__drop-hint span {
   display: block;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   font-size: 12px;
 }
 

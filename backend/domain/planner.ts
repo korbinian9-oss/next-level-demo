@@ -387,7 +387,8 @@ export function proposalProblem(
     if (
       group.reduce((sum, a) => sum + minutesBetween(a.startAt, a.endAt), 0) !==
         task.durationMinutes ||
-      group.some((a) => a.personId !== slot.personId || a.sharePercent !== 100)
+      (group.some((a) => !a.isManual) &&
+        group.some((a) => a.personId !== slot.personId || a.sharePercent !== 100))
     )
       return 'Die Teiltermine passen nicht mehr zum gesamten Aufgabenaufwand.';
   } else if (slot.endAt !== scheduledEnd(slot.startAt, task.durationMinutes))

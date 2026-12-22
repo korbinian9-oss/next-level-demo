@@ -136,6 +136,16 @@ export const command = z.discriminatedUnion('type', [
     shares: distributionShares,
     isLocked: z.boolean(),
   }),
+  z.object({
+    type: z.literal('schedule'),
+    taskId: z.uuid(),
+    durationMinutes: z.int().min(1).max(maxTaskMinutes),
+    placements: z
+      .array(slot.extend({ sharePercent, isLocked: z.boolean().optional() }))
+      .min(1)
+      .max(1000),
+    isLocked: z.boolean(),
+  }),
   z.object({ type: z.literal('backlog'), taskId: z.uuid() }),
   z.object({ type: z.literal('restore') }),
 ]);

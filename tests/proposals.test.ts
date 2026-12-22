@@ -261,9 +261,9 @@ test('whole-task alternative, split move, approval, backlog, restore and discard
 test('duration edit invalidates every draft segment, metadata edits affect the complete group', async () => {
   const p = demos()[0]!,
     app = memoryService(p);
-  let r = await app.command({ type: 'generate', startDate: monday });
+  await app.command({ type: 'generate', startDate: monday });
   const task = p.tasks.find((t) => t.durationMinutes === 1080)!;
-  r = await app.command({ ...task, type: 'saveTask', priority: 'high' });
+  let r = await app.command({ ...task, type: 'saveTask', priority: 'high' });
   const group = r.assignments.filter((a) => a.taskId === task.id);
   assert(group.length > 1);
   assert(new Set(group.map((a) => a.reason)).size === 1);
@@ -290,9 +290,9 @@ test('regeneration retains every locked segment and its proposed predecessors un
 test('duration changes invalidate split descendants together and never remove locked work', async () => {
   const p = demos()[0]!,
     app = memoryService(p);
-  let r = await app.command({ type: 'generate', startDate: monday });
+  await app.command({ type: 'generate', startDate: monday });
   const task = p.tasks.find((t) => t.durationMinutes === 660)!;
-  r = await app.command({ ...task, type: 'saveTask', durationMinutes: 600 });
+  const r = await app.command({ ...task, type: 'saveTask', durationMinutes: 600 });
   assert(!r.assignments.some((a) => a.taskId === task.id));
   for (const next of p.tasks.filter((t) => t.dependsOn?.includes(task.id)))
     assert(!r.assignments.some((a) => a.taskId === next.id));

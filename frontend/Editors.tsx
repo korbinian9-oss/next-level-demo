@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { personLabel } from './format.ts';
-import { placementDate, previewPlacement } from './placement.ts';
+import { formatTaskDuration, placementDate, previewPlacement } from './placement.ts';
 import { previewDistribution } from '../backend/domain/distribution.ts';
 import { deadlineNote } from '../backend/domain/planner.ts';
 import { keepDialogFocus, Modal } from './Modal.tsx';
@@ -51,7 +51,7 @@ export function EditorDialog({
     warnings: string[];
     detail?: string;
   }>();
-  const [distributionBlocked, setDistributionBlocked] = useState(false);
+  const [planningBlocked, setPlanningBlocked] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
   const [initial] = useState({ plan: current, role });
@@ -115,7 +115,7 @@ export function EditorDialog({
   const assignment = task && plan.assignments.find((item) => item.taskId === task.id);
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (disabled || distributionBlocked) return;
+    if (disabled || planningBlocked) return;
     const data = new FormData(event.currentTarget);
     const value = (name: string) => String(data.get(name) ?? '');
     let command: Command;
@@ -143,6 +143,10 @@ export function EditorDialog({
         };
         break;
       case 'move': {
+        if (data.has('schedule')) {
+          command = JSON.parse(value('schedule')) as Extract<Command, { type: 'schedule' }>;
+          break;
+        }
         if (data.has('distribution')) {
           command = { type: 'distribute', taskId: editor.id, ...JSON.parse(value('distribution')) };
           break;
@@ -171,7 +175,31 @@ export function EditorDialog({
     if (task) {
       let warnings: string[] = [];
       let detail: string | undefined;
-      if (
+      if (command.type === 'schedule') {
+        for (const slot of command.placements) {
+          const person = plan.people.find((p) => p.id === slot.personId);
+          if (person)
+            warnings.push(
+              ...(
+                previewPlacement(plan, task, person, slot.startAt, 'editor', slot.endAt)
+                  ?.warnings ?? []
+              ).map((warning) => personLabel(plan.people, person.id) + ': ' + warning),
+            );
+        }
+        if (command.durationMinutes !== task.durationMinutes)
+          warnings.push(
+            'Der Gesamtaufwand wird auf ' +
+              formatTaskDuration(command.durationMinutes) +
+              ' geändert.',
+          );
+        warnings = [...new Set(warnings)];
+        detail = command.placements
+          .map(
+            (slot) =>
+              `${personLabel(plan.people, slot.personId)} · ${placementDate(slot.startAt)}, ${slot.startAt.slice(11)} – ${placementDate(slot.endAt)}, ${slot.endAt.slice(11)} Uhr`,
+          )
+          .join(' · ');
+      } else if (
         command.type === 'move' ||
         (command.type === 'saveTask' &&
           assignment &&
@@ -318,7 +346,7 @@ export function EditorDialog({
                 <MoveFields
                   memberIds={plan.projects?.find((p) => p.id === task.projectId)?.memberIds}
                   onDirty={onDirty}
-                  onDistributionBlocked={setDistributionBlocked}
+                  onPlanningBlocked={setPlanningBlocked}
                   plan={plan}
                   task={task}
                   assignment={assignment}
@@ -375,7 +403,7 @@ export function EditorDialog({
             className="primary"
             type="submit"
             disabled={
-              distributionBlocked ||
+              planningBlocked ||
               Boolean(
                 availability &&
                 availabilityDraft.mode === 'exception' &&

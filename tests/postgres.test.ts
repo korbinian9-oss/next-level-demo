@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
+import { mkdtemp, mkdir, writeFile, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Pool } from 'pg';
@@ -36,17 +35,14 @@ test(
       await admin.query(`create database "${source}" owner "${owner}"`);
       url.pathname = '/' + source;
       db = drizzle(new Pool({ connectionString: url.href }));
-      const journal = JSON.parse(
-        execFileSync('git', ['show', '8c9f361:database/migrations/meta/_journal.json'], {
-          encoding: 'utf8',
-        }),
-      );
+      const journal = JSON.parse(await readFile('database/migrations/meta/_journal.json', 'utf8'));
+      journal.entries = journal.entries.filter((entry: { idx: number }) => entry.idx < 10);
       await mkdir(join(directory, 'meta'));
       await writeFile(join(directory, 'meta/_journal.json'), JSON.stringify(journal));
       for (const entry of journal.entries)
         await writeFile(
           join(directory, entry.tag + '.sql'),
-          execFileSync('git', ['show', `8c9f361:database/migrations/${entry.tag}.sql`]),
+          await readFile('database/migrations/' + entry.tag + '.sql'),
         );
       await migrate(db, { migrationsFolder: directory });
       await seed(db, new Date('2027-01-11T06:00:00Z'));
@@ -127,6 +123,32 @@ test(
       )!;
       assert(alternative);
       await mutate({ type: 'alternative', taskId: alternative.taskId });
+      await mutate({
+        type: 'schedule',
+        taskId: oldDraft,
+        durationMinutes: 60,
+        isLocked: false,
+        placements: [
+          {
+            personId: demoPersonId(2),
+            startAt: monday + 'T13:00',
+            endAt: monday + 'T13:30',
+            sharePercent: 50,
+          },
+          {
+            personId: demoPersonId(3),
+            startAt: monday + 'T16:00',
+            endAt: monday + 'T16:30',
+            sharePercent: 50,
+          },
+        ],
+      });
+      assert.equal(
+        plan.assignments.filter(
+          (a) => a.taskId === oldDraft && a.state === 'proposed' && a.sharePercent === 50,
+        ).length,
+        2,
+      );
       const part = plan.assignments.find((a) => a.state === 'proposed' && a.sharePercent === 100)!;
       assert(part);
       await mutate({

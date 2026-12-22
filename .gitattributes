@@ -1,3 +1,4 @@
+* text=auto eol=lf
 Start-Docker.cmd text eol=crlf
 desktop.ini binary
 *.ico binary

@@ -248,7 +248,7 @@ export const assignments = pgTable(
       .where(sql`${t.sharePercent} is null`),
     check(
       'task_assignments_share_check',
-      sql`${t.sharePercent} is null or (${t.sharePercent} between 1 and 100 and (${t.state} = 'confirmed' or ${t.sharePercent} = 100) and ${t.alternativePersonId} is null)`,
+      sql`${t.sharePercent} is null or (${t.sharePercent} between 1 and 100 and ${t.alternativePersonId} is null)`,
     ),
     check(
       'task_assignments_alternative_slots_check',

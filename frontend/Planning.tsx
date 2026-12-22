@@ -296,7 +296,7 @@ export function Planning({ user, onSessionEnd }: { user: SessionUser; onSessionE
       setNotice('Projekt gespeichert.');
       return true;
     }
-    if (command.type === 'distribute') {
+    if (command.type === 'distribute' || command.type === 'schedule') {
       const first = updated.assignments
         .filter((a) => a.taskId === command.taskId)
         .sort((a, b) => a.startAt.localeCompare(b.startAt))[0];

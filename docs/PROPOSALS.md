@@ -105,6 +105,5 @@ Bei Engpässen ist ein anderer insgesamt besserer Plan möglich. Die Rückwärts
 bestehende Buchungen, reserviert aber noch keine Kapazität für konkurrierende offene Aufgaben.
 Puffer und zeitliche Differenzen sind Kalenderzeit in Berliner Ortszeit, keine verfügbaren
 Arbeitsstunden. Die Mindestlänge kann kleine Zwischenlücken bewusst ungenutzt lassen.
-Alternativen bieten eine andere zuständige Person; eine gleichbleibende Person mit späterem Beginn
-wird derzeit nicht als zusätzliche Alternative gesucht. Nicht zum Auftrag gehörende Fähigkeiten,
+Alternativen bevorzugen eine andere zuständige Person; ohne solche Möglichkeit wird auch ein späterer Beginn bei derselben Person geprüft. Nicht zum Auftrag gehörende Fähigkeiten,
 Feiertage, Engpasslösungsvorschläge und Einzelübernahme wurden nicht ergänzt.

@@ -22,7 +22,7 @@
   background: color-mix(in srgb, var(--accent, #a12b78) 12%, white);
   color: var(--accent, #a12b78);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
   text-transform: uppercase;
 }
 
@@ -37,7 +37,7 @@
   background: transparent;
   text-align: start;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
 }
 
@@ -252,7 +252,7 @@
 }
 
 .capacity-fields > span {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .workweek-days {

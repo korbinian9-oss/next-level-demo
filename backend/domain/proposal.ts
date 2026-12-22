@@ -154,10 +154,10 @@ export function buildProposal(plan: Plan, startDate: string, now: string) {
     latestFinish.get(a.id)!.localeCompare(latestFinish.get(b.id)!) ||
     rank[a.priority] - rank[b.priority] ||
     a.id.localeCompare(b.id);
-  function candidates(task: Task, bookings: Assignment[]) {
+  function candidates(task: Task, bookings: Assignment[], notBefore = earliest) {
     const bounds = projectWindow({ ...draft, assignments: bookings }, task);
     if (bounds.issue) return [];
-    const start = max(earliest, bounds.earliestStart ?? earliest);
+    const start = max(notBefore, bounds.earliestStart ?? earliest);
     const end = min(latestFinish.get(task.id)!, bounds.latestEnd ?? horizon);
     return membersFor(task)
       .map((person) => {
@@ -249,8 +249,19 @@ export function buildProposal(plan: Plan, startDate: string, now: string) {
       task,
       draft.assignments.filter((a) => a.taskId !== task.id),
     );
-    const alternative = options.find((c) => c.person.id !== group[0]!.personId);
-    if (alternative) group[0]!.alternativeSlots = alternative.slots;
+    const alternative =
+      options.find((c) => c.person.id !== group[0]!.personId) ??
+      candidates(
+        task,
+        draft.assignments.filter((a) => a.taskId !== task.id),
+        addMinutes(group[0]!.startAt, 1),
+      ).find((c) => c.person.id === group[0]!.personId);
+    if (alternative) {
+      group[0]!.alternativeSlots = alternative.slots;
+      // Preserve the established one-slot contract; split alternatives use only the full list.
+      if (group.length === 1 && alternative.slots.length === 1)
+        group[0]!.alternative = alternative.slots[0]!;
+    }
   }
   return { assignments, unplanned };
 }

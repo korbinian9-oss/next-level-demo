@@ -29,6 +29,7 @@ import {
   retainedAssignments,
 } from '../domain/projects.ts';
 import { previewRestore } from '../domain/restore.ts';
+import { manualScheduleIssue } from '../domain/manual-schedule.ts';
 import { PlanningError } from './planning-error.ts';
 import { alternativeConsequence } from '../domain/proposal.ts';
 
@@ -367,6 +368,49 @@ export function planningService(store: PlanningStore, now: () => Date = () => ne
             plan.assignments = plan.assignments.filter((item) => item.state === 'confirmed');
             plan.unplanned = [];
             break;
+          case 'schedule': {
+            const task = assertEditable(plan, command.taskId);
+            assertProjectRule(manualScheduleIssue(plan, command));
+            const existing = plan.assignments.filter((item) => item.taskId === task.id);
+            const placements = command.placements.toSorted(
+              (a, b) => a.startAt.localeCompare(b.startAt) || a.personId.localeCompare(b.personId),
+            );
+            if (
+              task.durationMinutes === command.durationMinutes &&
+              existing.length === placements.length &&
+              placements.every((slot) =>
+                existing.some(
+                  (item) =>
+                    sameSlot(item, slot) &&
+                    (item.sharePercent ?? 100) === slot.sharePercent &&
+                    item.isLocked === (slot.isLocked ?? command.isLocked),
+                ),
+              )
+            )
+              return null;
+            const state = existing[0]?.state ?? 'confirmed';
+            if (state === 'confirmed') {
+              previous = snapshot(plan);
+              if (task.durationMinutes !== command.durationMinutes)
+                previous.undoDurationTaskId = task.id;
+            }
+            task.durationMinutes = command.durationMinutes;
+            plan.assignments = plan.assignments.filter((item) => item.taskId !== task.id);
+            plan.assignments.push(
+              ...placements.map((slot) => ({
+                ...slot,
+                sharePercent: placements.length > 1 ? slot.sharePercent : undefined,
+                taskId: task.id,
+                state,
+                isLocked: slot.isLocked ?? command.isLocked,
+                isManual: true,
+                reason: manualReason,
+                alternative: null,
+              })),
+            );
+            plan.unplanned = plan.unplanned.filter((item) => item.taskId !== task.id);
+            break;
+          }
           case 'distribute': {
             const task = assertEditable(plan, command.taskId);
             for (const share of command.shares) {

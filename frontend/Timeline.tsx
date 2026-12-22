@@ -199,7 +199,11 @@ function AssignmentCard({
         ]
           .filter(Boolean)
           .join(', ')}
-        aria-description={['Priorität ' + priorityLabel[task.priority], ...conflicts, task.note]
+        aria-description={[
+          'Priorität ' + priorityLabel[task.priority],
+          ...conflicts,
+          task.note && 'Bemerkung: ' + task.note,
+        ]
           .filter(Boolean)
           .join('. ')}
         title={title}
@@ -208,8 +212,8 @@ function AssignmentCard({
         <span className="team-timeline__label">
           <span className="team-timeline__task-title">{task.title}</span>
           {task.note && (
-            <small className="calendar-note" title={task.note}>
-              {task.note}
+            <small className="calendar-note" title={'Bemerkung: ' + task.note}>
+              Bemerkung: {task.note}
             </small>
           )}
           <span className="team-timeline__task-time">
@@ -436,6 +440,11 @@ export function Timeline({
       {review && (
         <DropConfirmation
           title={review.title}
+          automatic={review.automatic}
+          placements={review.schedule?.placements.map((slot) => ({
+            ...slot,
+            personName: personLabel(plan.people, slot.personId),
+          }))}
           person={review.name}
           startAt={review.command.startAt}
           endAt={review.endAt}
@@ -701,8 +710,8 @@ export function Timeline({
             >
               <strong>{task.title}</strong>
               {task.note && (
-                <small className="calendar-note" title={task.note}>
-                  {task.note}
+                <small className="calendar-note" title={'Bemerkung: ' + task.note}>
+                  Bemerkung: {task.note}
                 </small>
               )}
               <span>

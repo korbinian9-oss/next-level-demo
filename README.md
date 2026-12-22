@@ -20,6 +20,52 @@ Desktop, wartet auf die Linux-Engine und startet danach die Anwendung. Beim erst
 Ersteinrichtung im Docker-Fenster abschließen. Falls das Ordnericon fehlt, im Explorer einen Ordner
 höher wechseln und **F5** drücken.
 
+## Funktionen und Bedienung
+
+Nach der Anmeldung stehen oben die Ansichten **Meine Woche**, **Aufgaben** und **Team-Zeitachse**.
+Was du ändern kannst, hängt von deiner Rolle ab.
+
+| Rolle          | Darf                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------- |
+| Projektleitung | Personen, Projekte und Aufgaben verwalten, einplanen, Vorschläge erstellen            |
+| Teammitglied   | Plan ansehen, eigene Arbeitszeiten pflegen, Status eigener bestätigter Aufgaben ändern |
+| Leser          | Nur ansehen                                                                           |
+
+### Schnelleinstieg (als `mara.feld`)
+
+Die Demo startet mit offenen, noch nicht zugewiesenen Aufgaben.
+
+1. **Planungsvorschläge** öffnen, eine Woche wählen und einen Vorschlag erstellen.
+2. Vorschlag prüfen, dann **Übernehmen** oder **Verwerfen**.
+3. Das Ergebnis in der **Team-Zeitachse** ansehen.
+
+### Aufgaben
+
+- **Neue Aufgabe:** Titel und Aufwand (Std:Min) angeben, dazu Priorität und optional Fälligkeit,
+  Projekt, Vorgängeraufgaben und Bemerkung.
+- In **Aufgaben** nach Titel suchen oder nach Projekt, Person, Priorität, Status und Planung filtern.
+- Bestätigte Aufgaben mit **In Arbeit setzen** und **Als erledigt markieren** fortschreiben.
+
+### Einplanen
+
+Eine Aufgabe unter **Nicht zugewiesen** anklicken oder auf eine Person ziehen.
+
+- **Fester Termin:** Person, Datum und Startzeit wählen, optional ein eigenes Ende.
+- **Auf Arbeitstage verteilen:** Aufwand prozentual auf eine oder mehrere Personen aufteilen. Die
+  Vorschau zeigt die Teiltermine.
+- Termine lassen sich in der Zeitachse ziehen. Zurück nach **Nicht zugewiesen** hebt die Zuweisung
+  auf.
+- Bei Konflikten fragt die Anwendung vor dem Speichern nach.
+
+### Team, Projekte und Übersicht
+
+- **Person hinzufügen** und Arbeitszeiten einrichten. Abwesenheiten und Ausnahmen können einmalig,
+  wöchentlich oder alle 14 Tage gelten.
+- **Projekte:** Projekte anlegen und ihr Team festlegen.
+- **Tag / Woche** wechselt den Zoom. Die Kopfleiste zeigt offene Aufgaben, Auslastung und
+  Konflikte.
+- Das Rückgängig-Symbol stellt den letzten Planstand wieder her (Projektleitung).
+
 ## Stoppen und erneut starten
 
 Stoppen:
@@ -103,3 +149,22 @@ Mit **Strg+C** beenden. Für weitere Starts genügt `npm start`; Änderungen ble
 erhalten.
 
 </details>
+
+## Vorgehen und Verlauf
+
+Das Projekt entstand in Zusammenarbeit mit KI-Agenten. Ich habe Ziele, Anforderungen und
+Produktentscheidungen vorgegeben. Die Agenten haben Vorschläge gemacht, umgesetzt und geprüft.
+
+1. **Gemeinsame Basis (17.12.):** Architektur, Grundsätze („Make the next change easier“) und
+   Arbeitsregeln standen vor dem ersten Code.
+2. **Teamplanung (18.12.):** Aufgaben, Verfügbarkeiten und Planungsvorschläge, erstes Release als
+   Planraum 1.0.0.
+3. **Next-Level 1.1.0 (18.–19.12.):** Ein Hauptagent koordinierte spezialisierte Agenten. Beim
+   Prüfen fehlte das Gantt-Diagramm aus meinem Mockup; die Nachforderung führte zu Änderungen vom
+   Datenmodell bis zur Oberfläche.
+4. **Firmen und Projekte (20.12.):** Demo-Anmeldung, Projektteams, Abhängigkeiten, verteilbarer
+   Aufwand und persönliche Wochenansicht.
+5. **Demo (21.–22.12.):** Offene Startaufgaben, Selbstzuweisung der Projektleitung und Start über
+   Docker.
+
+Änderungen wurden getestet und über Branches zusammengeführt.
